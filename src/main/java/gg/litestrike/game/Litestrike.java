@@ -9,9 +9,6 @@ import com.google.common.io.ByteStreams;
 
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.bukkit.GameRules;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
@@ -36,8 +33,7 @@ enum Team {
 
 public final class Litestrike extends JavaPlugin implements PluginMessageListener {
 
-	// holds all the config about a map, like the spawn/border coordinates
-	public final MapData mapdata = new MapData();
+	public MapRegistry map_registry;
 	public GameController game_controller;
 
 	public BossBarDisplay bbd;
@@ -72,17 +68,21 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 	@Override
 	public void onEnable() {
 		PacketEvents.getAPI().init();
+		map_registry = new MapRegistry();
 		this.getServer().getPluginManager().registerEvents(new PlayerListener(), this);
 		this.getServer().getPluginManager().registerEvents(new DeathHandler(), this);
-		this.getServer().getPluginManager().registerEvents(this.mapdata, this);
 		this.getServer().getPluginManager().registerEvents(new ShopListener(), this);
 		bombListener = new BombListener();
 		this.getServer().getPluginManager().registerEvents(bombListener, this);
 		this.getServer().getPluginManager().registerEvents(new Communicator(), this);
 
-		// registers all listeners for map specific features
-		if (mapdata.map_features != null) {
-			mapdata.map_features.register_listeners(this);
+		// registers the border scanner and all listeners for map specific
+		// features, once per map
+		for (MapData md : map_registry.maps()) {
+			this.getServer().getPluginManager().registerEvents(md, this);
+			if (md.map_features != null) {
+				md.map_features.register_listeners(this);
+			}
 		}
 
 		saveResource("config.yml", false);
@@ -127,22 +127,6 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 			}
 		}.runTaskTimerAsynchronously(this, 20L, 20L * 60 * 60 * 6);
 
-		World w = Bukkit.getWorld("world");
-
-		w.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, false);
-		w.setGameRule(GameRules.SHOW_DEATH_MESSAGES, false);
-		w.setGameRule(GameRules.SPAWN_PHANTOMS, false);
-		w.setGameRule(GameRules.SPAWN_MOBS, false);
-		w.setGameRule(GameRules.MOB_GRIEFING, false);
-		w.setGameRule(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0);
-		w.setGameRule(GameRules.RANDOM_TICK_SPEED, 0);
-		w.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
-		w.setGameRule(GameRules.LOCATOR_BAR, false);
-
-		for (Chunk c : w.getLoadedChunks()) {
-			mapdata.check_chunk(c);
-		}
-
 		teleportBackUp();
 	}
 
@@ -159,14 +143,14 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				World w = Bukkit.getWorld("world");
 				try {
 					if (game_controller != null) {
 						return;
 					}
 					for (Player p : Bukkit.getOnlinePlayers()) {
 						if (p.getY() < -64) {
-							p.teleport(mapdata.get_queue_spawn(w));
+							MapData md = map_registry.active();
+							p.teleport(md.get_queue_spawn(md.world));
 						}
 					}
 				} catch (Exception e) {

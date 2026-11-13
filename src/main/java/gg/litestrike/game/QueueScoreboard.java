@@ -18,12 +18,13 @@ import static net.kyori.adventure.text.Component.text;
 
 public class QueueScoreboard {
 	private Scoreboard sb;
+	private Objective obj;
 
 	public QueueScoreboard() {
 		sb = Bukkit.getScoreboardManager().getNewScoreboard();
 
 		Component title = text("LITESTRIKE").color(NamedTextColor.GREEN).decoration(TextDecoration.BOLD, true);
-		Objective obj = sb.registerNewObjective("main", Criteria.DUMMY, title);
+		obj = sb.registerNewObjective("main", Criteria.DUMMY, title);
 
 		obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 		obj.numberFormat(NumberFormat.blank());
@@ -45,7 +46,8 @@ public class QueueScoreboard {
 
 		obj.getScore("2").setScore(2);
 		obj.getScore("2")
-				.customName(text("" + Litestrike.getInstance().mapdata.map_name).color(NamedTextColor.DARK_PURPLE));
+				.customName(text("" + Litestrike.getInstance().map_registry.active().map_name)
+						.color(NamedTextColor.DARK_PURPLE));
 
 		obj.getScore("1").setScore(1);
 		obj.getScore("1").customName(text(""));
@@ -68,5 +70,7 @@ public class QueueScoreboard {
 	public void update_player_count() {
 		sb.getTeam("player_count")
 				.prefix(text("" + QueueSystem.people_in_que() + " / " + Litestrike.getInstance().gameConfig.playersToStart));
+		obj.getScore("2").customName(text("" + Litestrike.getInstance().map_registry.active().map_name)
+				.color(NamedTextColor.DARK_PURPLE));
 	}
 }

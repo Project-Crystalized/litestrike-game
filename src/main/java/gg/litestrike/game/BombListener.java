@@ -192,7 +192,7 @@ public class BombListener implements Listener {
 		InvItemBomb b = (InvItemBomb) gc.bomb;
 		if (e.getPlayer() == b.player) {
 			cancel_planting();
-			Item i = Bukkit.getWorld("world").dropItem(e.getPlayer().getLocation(), Bomb.bomb_item());
+			Item i = e.getPlayer().getWorld().dropItem(e.getPlayer().getLocation(), Bomb.bomb_item());
 			b.drop_bomb(i);
 		}
 	}
@@ -326,12 +326,12 @@ public class BombListener implements Listener {
 				!is_holding_bomb ||
 				e.getAction() != Action.RIGHT_CLICK_BLOCK ||
 				!e.getClickedBlock().getRelative(e.getBlockFace()).isReplaceable() ||
-				e.getClickedBlock().getType() != Litestrike.getInstance().mapdata.bomb_plant_block ||
+				e.getClickedBlock().getType() != gc.map.bomb_plant_block ||
 				!(gc.bomb instanceof InvItemBomb)) {
 			return;
 		}
 
-		MapFeatures mf = Litestrike.getInstance().mapdata.map_features;
+		MapFeatures mf = gc.map.map_features;
 		if (mf != null) {
 			if (!mf.can_plant_below && e.getBlockFace() == BlockFace.DOWN) {
 				return;
@@ -425,7 +425,7 @@ public class BombListener implements Listener {
 		}
 		if (b instanceof InvItemBomb && ((InvItemBomb) b).player == e.getPlayer()) {
 			cancel_planting();
-			Item i = Bukkit.getWorld("world").dropItem(e.getPlayer().getLocation(), Bomb.bomb_item());
+			Item i = e.getPlayer().getWorld().dropItem(e.getPlayer().getLocation(), Bomb.bomb_item());
 			((InvItemBomb) b).drop_bomb(i);
 		}
 	}

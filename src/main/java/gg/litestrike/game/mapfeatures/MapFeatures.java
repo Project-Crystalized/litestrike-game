@@ -2,6 +2,7 @@ package gg.litestrike.game.mapfeatures;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -15,13 +16,15 @@ import com.google.gson.JsonObject;
 import gg.litestrike.game.Litestrike;
 
 public class MapFeatures implements Listener {
+	public final World world;
+
 	private static final FallProtectionTracker fall_protection = new FallProtectionTracker();
 	private boolean fall_protection_cleanup_started = false;
 
-	protected static Material launch_pad_block;
-	protected static Material levi_pad_block;
-	protected static Material jump_pad_block;
-	protected static Material auto_jump_pad_block;
+	protected Material launch_pad_block;
+	protected Material levi_pad_block;
+	protected Material jump_pad_block;
+	protected Material auto_jump_pad_block;
 
 	public boolean can_plant_below = true;
 	public boolean can_plant_side = true;
@@ -29,7 +32,8 @@ public class MapFeatures implements Listener {
 	public BigDoor bigDoor;
 	public CargoDoor cargoDoor;
 
-	public MapFeatures(JsonObject json_main) {
+	public MapFeatures(JsonObject json_main, World world) {
+		this.world = world;
 		JsonObject json = json_main.getAsJsonObject("map_features");
 		JsonElement lp_block = json.get("launch_pad_block");
 		if (lp_block != null) {
@@ -56,14 +60,14 @@ public class MapFeatures implements Listener {
 
 		JsonObject jo_big_door = json.getAsJsonObject("big_door");
 		if (jo_big_door != null) {
-			bigDoor = new BigDoor(jo_big_door);
+			bigDoor = new BigDoor(jo_big_door, world);
 		}
 
 		if (json_main.get("map_name").getAsString().contains("Cargo")) {
 			Bukkit.getLogger().info("");
 			Bukkit.getLogger().info("loaded a map with the Cargo door");
 			Bukkit.getLogger().info("");
-			cargoDoor = new CargoDoor();
+			cargoDoor = new CargoDoor(world);
 		}
 
 		JsonElement plant_below = json.get("can_plant_below");
@@ -88,16 +92,16 @@ public class MapFeatures implements Listener {
 	public void register_listeners(Litestrike plugin) {
 		plugin.getServer().getPluginManager().registerEvents(this, plugin);
 		if (launch_pad_block != null) {
-			plugin.getServer().getPluginManager().registerEvents(new LaunchPadListener(), plugin);
+			plugin.getServer().getPluginManager().registerEvents(new LaunchPadListener(this), plugin);
 		}
 		if (levi_pad_block != null) {
-			plugin.getServer().getPluginManager().registerEvents(new LeviPadListener(), plugin);
+			plugin.getServer().getPluginManager().registerEvents(new LeviPadListener(this), plugin);
 		}
 		if (jump_pad_block != null) {
-			plugin.getServer().getPluginManager().registerEvents(new JumpPadListener(), plugin);
+			plugin.getServer().getPluginManager().registerEvents(new JumpPadListener(this), plugin);
 		}
 		if (auto_jump_pad_block != null) {
-			plugin.getServer().getPluginManager().registerEvents(new AutoJumpPadListener(), plugin);
+			plugin.getServer().getPluginManager().registerEvents(new AutoJumpPadListener(this), plugin);
 		}
 		if (bigDoor != null) {
 			plugin.getServer().getPluginManager().registerEvents(bigDoor, plugin);

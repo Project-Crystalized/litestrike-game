@@ -20,15 +20,16 @@ import com.google.gson.JsonParser;
 import gg.litestrike.game.mapfeatures.MapFeatures;
 
 import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.logging.Level;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.Arrays;
 
-// this will read a file, map_config.json, in the current world directory,
-// from this file it will read, for example: the spawn points and map_name.
-// this is a singleton
+// this reads a file, map_config.json, in a world directory, from this file
+// it will read, for example: the spawn points and map_name. One MapData
+// instance exists per litestrike map dimension (see MapRegistry).
 public class MapData implements Listener {
+	public final World world;
+
 	public double[] placer_spawn;
 	public double[] breaker_spawn;
 	public double[] queue_spawn;
@@ -52,6 +53,9 @@ public class MapData implements Listener {
 
 	@EventHandler
 	public void onChunkLoad(ChunkLoadEvent e) {
+		if (e.getWorld() != this.world) {
+			return;
+		}
 		Chunk c = e.getChunk();
 		check_chunk(c);
 	}
@@ -68,7 +72,7 @@ public class MapData implements Listener {
 						for (int z = 0; z < 16; z++) {
 							for (int y = min; y < cs.getHighestBlockYAt(x, z); y++) {
 								if (cs.getBlockType(x, y, z) == border_marker) {
-									Litestrike.getInstance().mapdata.border_blocks
+									border_blocks
 											.add(new int[] { cs.getX() * 16 + x, y, cs.getZ() * 16 + z });
 								}
 							}
@@ -79,9 +83,10 @@ public class MapData implements Listener {
 		}
 	}
 
-	public MapData() {
+	public MapData(World world) throws Exception {
+		this.world = world;
 		try {
-			String file_content = Files.readString(Paths.get("./world/map_config.json"));
+			String file_content = Files.readString(world.getWorldFolder().toPath().resolve("map_config.json"));
 			JsonObject json = JsonParser.parseString(file_content).getAsJsonObject();
 
 			JsonElement v = json.get("version");
@@ -103,11 +108,10 @@ public class MapData implements Listener {
 			}
 
 		} catch (Exception e) {
-			Bukkit.getLogger().log(Level.SEVERE, "Could not load the maps configuration file!\n Error: " + e);
+			Bukkit.getLogger().log(Level.SEVERE,
+					"Could not load the map configuration file of world " + world.getName() + "!\n Error: " + e);
 			e.printStackTrace();
-			Bukkit.getLogger().log(Level.SEVERE, "The Plugin will be disabled!");
-			Bukkit.getPluginManager().disablePlugin(Litestrike.getInstance());
-			throw new RuntimeException(new Exception());
+			throw e;
 		}
 	}
 
@@ -125,7 +129,7 @@ public class MapData implements Listener {
 
 		JsonObject jo_map_features = json.getAsJsonObject("map_features");
 		if (jo_map_features != null) {
-			map_features = new MapFeatures(json);
+			map_features = new MapFeatures(json, world);
 		}
 
 		JsonObject jo_podium = json.getAsJsonObject("podium");

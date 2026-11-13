@@ -103,8 +103,9 @@ public class PlayerListener implements Listener {
 		event.getPlayer().getPersistentDataContainer().remove(LSItem.NEGATIVE_EFFECT_IMMUNITY);
 		Player p = event.getPlayer();
 		GameController gc = Litestrike.getInstance().game_controller;
+		MapData md = gc != null ? gc.map : Litestrike.getInstance().map_registry.active();
 
-		p.teleport(Litestrike.getInstance().mapdata.get_queue_spawn(p.getWorld()));
+		p.teleport(md.get_queue_spawn(md.world));
 		p.getInventory().clear();
 		try {
 			// InventoryManager.giveLobbyItems(p); //why - Callum
@@ -115,7 +116,7 @@ public class PlayerListener implements Listener {
 		}
 		p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
 		p.setFoodLevel(20);
-		p.lookAt(Litestrike.getInstance().mapdata.get_placer_spawn(p.getWorld()), LookAnchor.EYES);
+		p.lookAt(md.get_placer_spawn(md.world), LookAnchor.EYES);
 		p.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, Integer.MAX_VALUE, 1, false, false, true));
 
 		if (gc == null) {
@@ -144,10 +145,10 @@ public class PlayerListener implements Listener {
 
 			p.setGameMode(GameMode.SPECTATOR);
 			if (gc.round_state == RoundState.PreRound ) {
-				World w = Bukkit.getWorld("world");
+				World w = gc.map.world;
 				Team team = gc.teams.get_team(p);
-				Location placer_spawn = Litestrike.getInstance().mapdata.get_placer_spawn(w);
-				Location breaker_spawn = Litestrike.getInstance().mapdata.get_breaker_spawn(w);
+				Location placer_spawn = gc.map.get_placer_spawn(w);
+				Location breaker_spawn = gc.map.get_breaker_spawn(w);
 				if (team == Team.Placer) {
 					p.teleport(placer_spawn);
 					p.lookAt(breaker_spawn.x(), breaker_spawn.y(), breaker_spawn.z(), LookAnchor.EYES);

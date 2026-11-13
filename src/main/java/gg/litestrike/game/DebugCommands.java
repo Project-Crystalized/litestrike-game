@@ -41,7 +41,8 @@ public class DebugCommands {
 				.then(buildMapdata())
 				.then(buildForceStart())
 				.then(buildPlayerInfo())
-				.then(buildKillsound());
+				.then(buildKillsound())
+				.then(buildSetMap());
 		for (LiteralArgumentBuilder<CommandSourceStack> child : extraChildren) {
 			root.then(child);
 		}
@@ -78,6 +79,15 @@ public class DebugCommands {
 						.executes(this::run_killsound));
 	}
 
+	public LiteralArgumentBuilder<CommandSourceStack> buildSetMap() {
+		return Commands.literal("setmap")
+				.then(Commands.argument("world", StringArgumentType.word())
+						.suggests((context, builder) -> suggestMatching(builder,
+								Litestrike.getInstance().map_registry.maps().stream()
+										.map(md -> md.world.getName()).toList()))
+						.executes(this::run_setmap));
+	}
+
 	private int run_force_start(CommandContext<CommandSourceStack> context) {
 		QueueSystem.is_force_starting = true;
 		Bukkit.getServer().sendMessage(Component.text("Force starting the GAME!!!"));
@@ -85,19 +95,52 @@ public class DebugCommands {
 	}
 
 	private int run_mapdata(CommandContext<CommandSourceStack> context) {
-		context.getSource().getSender().sendMessage(Litestrike.getInstance().mapdata.toString());
+		for (MapData md : Litestrike.getInstance().map_registry.maps()) {
+			context.getSource().getSender().sendMessage(md.toString());
+		}
 		return Command.SINGLE_SUCCESS;
 	}
 
 	private int run_mapdata_action(CommandContext<CommandSourceStack> context) {
-		context.getSource().getSender().sendMessage(Litestrike.getInstance().mapdata.toString());
+		CommandSender commandSender = context.getSource().getSender();
+		// door actions act on the active map
+		MapData md = Litestrike.getInstance().map_registry.active();
+
+		commandSender.sendMessage(md.toString());
 
 		if (context.getArgument("action", String.class).equals("open")) {
-			Litestrike.getInstance().mapdata.map_features.bigDoor.open_door();
+			if (md.map_features == null || md.map_features.bigDoor == null) {
+				commandSender.sendMessage("Map " + md.map_name + " has no big_door feature");
+				return Command.SINGLE_SUCCESS;
+			}
+			md.map_features.bigDoor.open_door();
 		} else {
-			Litestrike.getInstance().mapdata.map_features.bigDoor.regenerate_door();
+			if (md.map_features == null || md.map_features.bigDoor == null) {
+				commandSender.sendMessage("Map " + md.map_name + " has no big_door feature");
+				return Command.SINGLE_SUCCESS;
+			}
+			md.map_features.bigDoor.regenerate_door();
 		}
 
+		return Command.SINGLE_SUCCESS;
+	}
+
+	private int run_setmap(CommandContext<CommandSourceStack> context) {
+		CommandSender commandSender = context.getSource().getSender();
+		String world = context.getArgument("world", String.class);
+		MapData md = Litestrike.getInstance().map_registry.byName(world);
+		if (md == null) {
+			commandSender.sendMessage("No litestrike map is registered in world " + world);
+			return 0;
+		}
+		Litestrike ls = Litestrike.getInstance();
+		ls.map_registry.setActive(md);
+		if (ls.game_controller == null) {
+			for (Player p : Bukkit.getOnlinePlayers()) {
+				p.teleport(md.get_queue_spawn(md.world));
+			}
+		}
+		commandSender.sendMessage("Map " + md.map_name + " (world " + world + ") is now active, the next game runs on it");
 		return Command.SINGLE_SUCCESS;
 	}
 

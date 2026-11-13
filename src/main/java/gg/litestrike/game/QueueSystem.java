@@ -79,7 +79,8 @@ public class QueueSystem implements PluginMessageListener {
 						return;
 					}
 
-					Litestrike.getInstance().game_controller = new GameController();
+					Litestrike ls = Litestrike.getInstance();
+					ls.game_controller = new GameController(ls.map_registry.active());
 					Bukkit.getLogger().info("A GAME is starting!");
 					SoundEffects.game_start();
 

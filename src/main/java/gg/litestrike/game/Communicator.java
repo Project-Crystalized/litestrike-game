@@ -268,7 +268,6 @@ class PingArrow {
 		transparents.add(Material.VOID_AIR);
 		transparents.add(Material.TINTED_GLASS);
 		transparents.add(Material.WATER);
-		transparents.add(Litestrike.getInstance().mapdata.border_block_type);
 
 		Location lookingAt = p.getTargetBlock(transparents, 40).getLocation().add(0.5, 2, 0.5);
 		Vector direction = p.getLocation().toVector().subtract(lookingAt.toVector()).normalize();

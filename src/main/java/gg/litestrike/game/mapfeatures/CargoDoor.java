@@ -19,12 +19,17 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 
 public class CargoDoor implements Listener {
+	private final World world;
 	private boolean is_door_open = false;
 	final int DOOR_Y = 23;
 
+	public CargoDoor(World world) {
+		this.world = world;
+	}
+
 	@EventHandler
 	public void onInteractLever(PlayerInteractEvent e) {
-		if (Litestrike.getInstance().game_controller == null) {
+		if (Litestrike.getInstance().game_controller == null || e.getPlayer().getWorld() != world) {
 			return;
 		}
 		if (e.getClickedBlock() != null && e.getClickedBlock().getType() == Material.LEVER) {
@@ -76,7 +81,7 @@ public class CargoDoor implements Listener {
 
 	private void door_animation(int y) {
 		Random ran = new Random();
-		World w = Bukkit.getWorld("world");
+		World w = world;
 		Sound sound = Sound.sound(Key.key("minecraft:block.iron_door.close"), Sound.Source.AMBIENT, 3f, 0.5f);
 		Bukkit.getServer().playSound(sound, 182, DOOR_Y, 157);
 		for (int x = 176; x < 187; x++) {

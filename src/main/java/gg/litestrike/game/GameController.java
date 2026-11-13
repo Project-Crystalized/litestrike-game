@@ -40,6 +40,7 @@ import static net.kyori.adventure.text.Component.translatable;
 public class GameController {
 	public Teams teams = new Teams();
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
+	public final MapData map;
 	public Bomb bomb;
 
 	public int round_number = 0;
@@ -92,8 +93,10 @@ public class GameController {
 	private record RoundResult(Team winner, RoundEndReason reason) {
 	}
 
-	public GameController() {
-		Bukkit.getLogger().info("Starting game with game_id: " + game_reference);
+	public GameController(MapData map) {
+		this.map = map;
+		Bukkit.getLogger().info("Starting game with game_id: " + game_reference + " on map " + map.map_name
+				+ " (world " + map.world.getName() + ")");
 		for (Player player : teams.get_all_players()) {
 			playerDataManager.addPlayer(player);
 		}
@@ -128,6 +131,10 @@ public class GameController {
 					}
 					Litestrike.getInstance().party_manager.clear_partys();
 					Litestrike.getInstance().game_controller = null;
+					MapRegistry registry = Litestrike.getInstance().map_registry;
+					if (registry.active() == map) {
+						registry.selectNext();
+					}
 					cancel();
 				}
 			}
@@ -250,10 +257,8 @@ public class GameController {
 					.append(text("\n")));
 		}
 
-		Litestrike ls = Litestrike.getInstance();
-
 		// remove the border
-		ls.mapdata.lowerBorder(Bukkit.getWorld("world"));
+		map.lowerBorder(map.world);
 		Litestrike.getInstance().sendPluginMessage("crystalized:essentials", "BreezeDagger_DisableRecharging:true");
 
 		for (Player p : teams.get_all_players()) {
@@ -291,7 +296,7 @@ public class GameController {
 		ScoreboardController.set_win_display();
 
 		// remove arrows and items
-		for (Entity e : Bukkit.getWorld("world").getEntities()) {
+		for (Entity e : map.world.getEntities()) {
 			if (e instanceof Arrow || e instanceof Item || e instanceof SpectralArrow) {
 				e.remove();
 			}
@@ -404,7 +409,7 @@ public class GameController {
 			p.setAllowFlight(true);
 		}
 
-		World w = Bukkit.getWorld("world");
+		World w = map.world;
 
 		print_result_table(winner);
 		teleport_players_podium(w);
@@ -502,10 +507,9 @@ public class GameController {
 			bomb = null;
 		}
 
-		Litestrike ls = Litestrike.getInstance();
-		if (ls.mapdata.map_features != null) {
+		if (map.map_features != null) {
 			// this resets movable parts of the map, like the door on Cargo
-			ls.mapdata.map_features.reset_structures();
+			map.map_features.reset_structures();
 		}
 
 		if (is_switching_sides && !is_tie_breaker) {
@@ -552,12 +556,12 @@ public class GameController {
 			}
 		}
 
-		World w = Bukkit.getWorld("world");
-		Litestrike.getInstance().mapdata.raiseBorder(w);
+		World w = map.world;
+		map.raiseBorder(w);
 
 		// teleport everyone to spawn and make them look at enemy spawn
-		Location placer_spawn = Litestrike.getInstance().mapdata.get_placer_spawn(w);
-		Location breaker_spawn = Litestrike.getInstance().mapdata.get_breaker_spawn(w);
+		Location placer_spawn = map.get_placer_spawn(w);
+		Location breaker_spawn = map.get_breaker_spawn(w);
 		for (Player p : teams.get_breakers()) {
 			p.teleport(breaker_spawn);
 			p.lookAt(placer_spawn.x(), placer_spawn.y(), placer_spawn.z(), LookAnchor.EYES);
@@ -686,7 +690,7 @@ public class GameController {
 
 	// teleports players to the podium
 	private void teleport_players_podium(World w) {
-		MapData md = Litestrike.getInstance().mapdata;
+		MapData md = this.map;
 
 		if (md.podium == null) {
 			// dont teleport if there are no podium coordinates

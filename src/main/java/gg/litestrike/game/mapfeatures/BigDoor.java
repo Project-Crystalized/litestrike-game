@@ -22,13 +22,15 @@ import gg.litestrike.game.Litestrike;
 import gg.litestrike.game.GameController.RoundState;
 
 public class BigDoor implements Listener {
+	private final World world;
 	private double[] center_coords;
 	private int radius;
 	private Material material;
 
 	private boolean door_open = false;
 
-	public BigDoor(JsonObject json) {
+	public BigDoor(JsonObject json, World world) {
+		this.world = world;
 		try {
 			JsonArray c = json.get("center").getAsJsonArray();
 			this.center_coords = new double[] { c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble() };
@@ -55,7 +57,7 @@ public class BigDoor implements Listener {
 
 	public void regenerate_door() {
 		door_open = false;
-		List<Block> blocks = getSphere(get_center(Bukkit.getWorld("world")), radius, false);
+		List<Block> blocks = getSphere(get_center(world), radius, false);
 		for (Block b : blocks) {
 			if (b.getType().isAir() || b.getType() == Material.LIGHT) {
 				b.setType(material);
@@ -67,7 +69,7 @@ public class BigDoor implements Listener {
 		door_open = true;
 		new BukkitRunnable() {
 			private int i = 0;
-			private World w = Bukkit.getWorld("world");
+			private World w = world;
 
 			public void run() {
 				i++;
@@ -91,6 +93,9 @@ public class BigDoor implements Listener {
 
 	@EventHandler
 	public void onInteract(PlayerInteractEvent e) {
+		if (e.getPlayer().getWorld() != world) {
+			return;
+		}
 		if (e.getClickedBlock() == null || e.getClickedBlock().getType() != Material.LEVER) {
 			return;
 		}

@@ -178,7 +178,7 @@ public class LsDatabase {
 			PreparedStatement game_stmt = conn.prepareStatement(save_game);
 			game_stmt.setInt(1, gc.placer_wins_amt);
 			game_stmt.setInt(2, gc.breaker_wins_amt);
-			game_stmt.setString(3, Litestrike.getInstance().mapdata.map_name);
+			game_stmt.setString(3, gc.map.map_name);
 			game_stmt.setInt(4, winner_int);
 			game_stmt.setInt(5, gc.game_reference);
 			game_stmt.executeUpdate();
