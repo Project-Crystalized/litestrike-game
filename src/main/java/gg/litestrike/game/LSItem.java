@@ -52,19 +52,11 @@ public class LSItem {
 	public final String key;
 	private static short creation_number = 1;
 	public final Short id;
-	//Supportive arrow radius: Change in incroments of 0.5, should be whole numbers idealy though
-	//Mite wants it to be 4.0, eventualy we can try that, but I would give them a bit more time at 2.0
-	public static final double SUPPORTIVE_ARROW_RADIUS = 2.0;
-	//Important: The duration is for: regen 1 in ticks
-	public static final int SUPPORTIVE_SHOOTER_REGEN_DURATION = 140;
-	//If radius becomes 4 adjust to be 260
-	public static final int SUPPORTIVE_TEAMMATE_REGEN_DURATION = 200;
 
 	public static final double LOCATING_ARROW_RADIUS = 7.0;
 
 	public static final NamespacedKey BREEZE_DAGGER_STATE_KEY = new NamespacedKey("crystalized", "breeze_dagger_state");
 	public static final NamespacedKey LOCATING_ARROW_KEY = new NamespacedKey("crystalized", "locating_arrow");
-	public static final NamespacedKey NEGATIVE_EFFECT_IMMUNITY = new NamespacedKey("litestrike", "negative_effect_immunity");
 
 	public static List<LSItem> shopItems = createItems();
 	public static JsonArray shopBedrockOrder = load_bedrock_shop_order();
@@ -564,15 +556,6 @@ public class LSItem {
 				.bedrockTexture("textures/items/arrow") //No proper spectral arrow texture exists in bedrock
 				.category(ItemCategory.Ammunition));
 
-		//Supportive Arrow
-		//TODO: Lore, when hits an enemy makes them unhelable for a short period of time, when hits the floor creates area of healing, and protection
-		builders.add(Builder.of(ARROW, 3)
-				.key("supportive_arrow")
-				.model("supportive_arrow")
-				.name(Component.text("Supportive Arrow").decoration(ITALIC, false), "Supportive Arrow") //TODO translatable name on the component
-				.bedrockTexture("textures/crystalized/item/arrow/arrow-supportive")
-				.category(ItemCategory.Ammunition));
-
 		return builders;
 	}
 
@@ -904,118 +887,6 @@ public class LSItem {
 		}
 
 		return null;
-	}
-
-	public static void doSupportingArrow(GameController gc) {
-		for (PlayerData pd : gc.playerDataManager.getAll()) {
-			Player player = Bukkit.getPlayerExact(pd.player);
-			if (player == null || !player.isOnline()) {
-				continue;
-			}
-
-			// antiheal particles
-			if (pd.antiHealTicks > 0) {
-				pd.antiHealTicks--;
-				player.getWorld().spawnParticle(Particle.DUST, player.getLocation() .add(0, 1.0, 0), 2, 0.35, 0.5, 0.35, 0.0, new Particle.DustOptions(Color.BLACK, 0.8F));
-			}
-
-			// send cooldown actionbar
-			if (pd.supportiveHealCooldownTicks > 0) {
-				pd.supportiveHealCooldownTicks--;
-				//if the player is using the bomb will not overwrite. And then stops and on cool down should show up
-				if (!Litestrike.getInstance().bombListener.isUsingBomb(player)) {
-					double secondsRemaining = pd.supportiveHealCooldownTicks / 20.0;
-					player.sendActionBar(Component.text(String.format("Supportive Arrow healing available in %.1fs", secondsRemaining), NamedTextColor.AQUA));
-				}
-			}
-
-			if (isInCircle(player, gc) && pd.antiHealTicks <= 0) {
-				player.getPersistentDataContainer().set(NEGATIVE_EFFECT_IMMUNITY, PersistentDataType.BYTE, (byte) 1);
-				//This the protective particles which appere around the player, while in the circle team based as well
-				Location protectionParticleLocation = player.getLocation().add(0, 1.0, 0);
-				Team protectedPlayerTeam = gc.teams.get_team(player);
-				for (Player viewer : player.getWorld().getPlayers()) {
-					Team viewerTeam = gc.teams.get_team(viewer);
-					Particle.DustOptions particle = getSupportiveParticle(protectedPlayerTeam, viewerTeam, 0.8F);
-					viewer.spawnParticle(Particle.DUST, protectionParticleLocation, 2, 0.35, 0.5, 0.35, 0.0, particle);
-				}
-
-
-				// Clense negative effects
-				for (PotionEffect effect : player.getActivePotionEffects()) {
-					PotionEffectType type = effect.getType();
-						// Skips the posion as it the cool down indicator before player can use the arrow again
-						// if (type == PotionEffectType.POISON && pd.supportiveHealCooldownTicks > 0) {
-						// 	continue;
-						// }
-					if (isNegativeEffect(type)) {
-						player.removePotionEffect(type);
-					}
-				}
-
-			} else {
-				player.getPersistentDataContainer().remove(NEGATIVE_EFFECT_IMMUNITY);
-			}
-		}
-	}
-	//This method exists to get the the supportive particle based on the players team
-	//The circler owner team is the team which owns the supportive circl, the team of the viewer is the player observing it.
-	public static Particle.DustOptions getSupportiveParticle(Team theCircleOwnerTeam, Team theTeamOfTheViewer, float size) {
-		//This is the colour that the particle will be
-		Color colour;
-		//This is for the spectator players with no teams
-		if (theTeamOfTheViewer == null) {
-			//Spectators allways sees breakers as aqua, and placers as dark blue
-			if (theCircleOwnerTeam == Team.Breaker) {
-				colour = Color.AQUA;
-			} else {
-				//dark blue
-				colour = Color.fromRGB(0, 70, 180);
-			}
-		} else if (theTeamOfTheViewer == theCircleOwnerTeam) {
-			//This is what the same team players see
-			colour = Color.AQUA;
-		} else {
-			//This is what the enemy sees
-			colour = Color.fromRGB(0, 70, 180);
-		}
-		//returns how the particle must look, and it's size
-		return new Particle.DustOptions(colour, size);
-	}
-
-	private static boolean isNegativeEffect(PotionEffectType type) {
-		return type == PotionEffectType.SLOWNESS
-				|| type == PotionEffectType.MINING_FATIGUE
-				|| type == PotionEffectType.INSTANT_DAMAGE
-				|| type == PotionEffectType.NAUSEA
-				|| type == PotionEffectType.BLINDNESS
-				|| type == PotionEffectType.HUNGER
-				|| type == PotionEffectType.WEAKNESS
-				|| type == PotionEffectType.LEVITATION
-				|| type == PotionEffectType.UNLUCK
-				|| type == PotionEffectType.DARKNESS
-				|| type == PotionEffectType.POISON;
-	}
-
-	private static boolean isInCircle(Player player, GameController gc) {
-		for (GameController.SupportiveCircle circle : gc.supportiveCircles) {
-			if (player.getWorld() != circle.location().getWorld()) {
-				continue;
-			}
-			if (gc.teams.get_team(player) != circle.team()) {
-				continue;
-			}
-			double x = player.getLocation().getX() - circle.location().getX();
-			double z = player.getLocation().getZ() - circle.location().getZ();
-			double horizontalDistanceSquared = (x * x) + (z * z);
-			//Made circle detection work with any radius
-			//The y is height of 2 blocks, so doesn't need to be adapted
-			if (horizontalDistanceSquared <= SUPPORTIVE_ARROW_RADIUS * SUPPORTIVE_ARROW_RADIUS
-					&& Math.abs(player.getLocation().getY() - circle.location().getY()) <= 2.0) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 }

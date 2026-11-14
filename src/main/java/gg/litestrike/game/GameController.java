@@ -62,9 +62,6 @@ public class GameController {
 	// number in the chat logs
 	public final int game_reference = ThreadLocalRandom.current().nextInt(0, Integer.MAX_VALUE - 1);
 
-	public record SupportiveCircle(Location location, Team team) {}
-	public final List<SupportiveCircle> supportiveCircles = new ArrayList<>();
-
 	public enum RoundState {
 		PreRound,
 		Running,
@@ -164,7 +161,6 @@ public class GameController {
 			}
 				break;
 			case RoundState.Running: {
-				LSItem.doSupportingArrow(this);
 				RoundResult result = determine_winner();
 				if (result != null) {
 					finish_round(result.winner(), result.reason());
@@ -577,12 +573,6 @@ public class GameController {
 			p.setGameMode(GameMode.SURVIVAL);
 			p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
 			p.clearActivePotionEffects();
-
-			// clear supporting arrow
-			playerDataManager.get(p).antiHealTicks = 0;
-			playerDataManager.get(p).supportiveHealCooldownTicks = 0;
-			p.getPersistentDataContainer().remove(LSItem.NEGATIVE_EFFECT_IMMUNITY);
-			supportiveCircles.clear();
 
 			playerDataManager.get(p).addMoney(Litestrike.getInstance().gameConfig.nextRoundMoney,
 					translatable("crystalized.game.litestrike.money.next_round"));

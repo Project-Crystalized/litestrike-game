@@ -52,10 +52,6 @@ import java.util.List;
 public class PlayerListener implements Listener {
 	private LSChatRenderer chat_renderer = new LSChatRenderer();
 
-	private static final int ANTI_HEAL_DURATION = 5 * 20;
-	private static final int SUPPORTIVE_AREA_DURATION = 10 * 15;
-	private static final int SUPPORTIVE_HEAL_COOLDOWN = 10 * 20;
-
 
 	@EventHandler
 	public void onPlayerLogin(PlayerConnectionValidateLoginEvent event) {
@@ -75,7 +71,6 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onPLayerQuit(PlayerQuitEvent e) {
-		e.getPlayer().getPersistentDataContainer().remove(LSItem.NEGATIVE_EFFECT_IMMUNITY);
 		e.quitMessage(text(""));
 		GameController gc = Litestrike.getInstance().game_controller;
 		if (gc == null) {
@@ -100,7 +95,6 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onPlayerJoin(PlayerJoinEvent event) {
 		event.joinMessage(text(""));
-		event.getPlayer().getPersistentDataContainer().remove(LSItem.NEGATIVE_EFFECT_IMMUNITY);
 		Player p = event.getPlayer();
 		GameController gc = Litestrike.getInstance().game_controller;
 		MapData md = gc != null ? gc.map : Litestrike.getInstance().map_registry.active();
@@ -180,19 +174,6 @@ public class PlayerListener implements Listener {
 			e.setCancelled(true);
 			return;
 		}
-		GameController gc = Litestrike.getInstance().game_controller;
-		Player player = e.getPlayer();
-		//Makes sure that potions and apples are not ussable while player is anti healed
-		//Don't remove: Prevents pottion consumption.
-		if (gc != null) {
-			PlayerData pd = gc.playerDataManager.get(player);
-			if (pd != null && pd.antiHealTicks > 0 && e.getItem() != null && (e.getItem().getType() == Material.GOLDEN_APPLE
-					|| e.getItem().getType() == Material.POTION)) {
-
-				e.setCancelled(true);
-				return;
-			}
-		}
 
 		if (e.getItem() != null && e.getItem().getType() == Material.POTION
 				&& Litestrike.getInstance().game_controller.round_state == GameController.RoundState.PreRound) {
@@ -264,23 +245,6 @@ public class PlayerListener implements Listener {
 		if (e.getEntity() instanceof Player player) {
 			PlayerData pd = gc.playerDataManager.get(player);
 			if (pd == null) return;
-
-			//Wither is used purely for visuals when anti healed
-			if (e.getCause() == DamageCause.WITHER) {
-				if (pd.antiHealTicks > 0) {
-					e.setCancelled(true);
-					return;
-				}
-			}
-
-			//Posion is also only used for the visuals to show when you are on healing cooldown from healing arrows
-			//It is like if you heal more you will overdoes so healing stops lmao.
-			if (e.getCause() == DamageCause.POISON) {
-				if (pd.supportiveHealCooldownTicks > 0) {
-					e.setCancelled(true);
-					return;
-				}
-			}
 		}
 
 		// healing arrows deal no damage, they only heal allies via proximity
@@ -315,32 +279,6 @@ public class PlayerListener implements Listener {
 		if (attacker_team == null || attacked_team == null || attacked_team == attacker_team) {
 			e.setCancelled(true);
 			return;
-		}
-
-		//Supportive arrow direct hit applies anti heal to the enemies
-		if (e instanceof EntityDamageByEntityEvent ebe && ebe.getDamager() instanceof Arrow arrow) {
-			ItemStack arrowItem = arrow.getItemStack();
-			if (arrowItem.hasItemMeta() && arrowItem.getItemMeta().hasItemModel() && arrowItem.getItemMeta().getItemModel().equals(
-					new NamespacedKey("crystalized", "supportive_arrow"))) {
-				Player target = (Player) e.getEntity();
-				PlayerData targetData = gc.playerDataManager.get(target);
-				if (targetData != null) {
-					targetData.antiHealTicks = ANTI_HEAL_DURATION;
-					//Moved so it prevents the visual glitch and doesn't overwrite the bomb usage, but will clean heal arrow
-					if (!Litestrike.getInstance().bombListener.isUsingBomb(target)) {
-						target.sendActionBar(Component.text(("")));
-					}
-					targetData.supportiveHealCooldownTicks = 0;
-					//Anti heal resets the healing cool down, as it totaly overwrites it and removes the posion cool down indicator
-					//sets it to nothing. To reset on anti heal
-					//target.removePotionEffect(PotionEffectType.POISON);
-					target.setCooldown(Material.GOLDEN_APPLE, ANTI_HEAL_DURATION);
-					target.setCooldown(Material.POTION, ANTI_HEAL_DURATION);
-					//Wither is just used to display black hearts
-					target.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, ANTI_HEAL_DURATION, 0, false, true, true));
-					target.playSound(target.getLocation(), Sound.ENTITY_WITHER_HURT, 0.6F, 1.3F);
-				}
-			}
 		}
 
 		PlayerData pd = Litestrike.getInstance().game_controller.playerDataManager.get((Player) source);
@@ -473,106 +411,6 @@ public class PlayerListener implements Listener {
 		}.runTaskTimer(Litestrike.getInstance(), 0L, 20L);
 	}
 
-	@EventHandler
-	public void onSupportiveArrowHit(ProjectileHitEvent event) {
-		GameController gc = Litestrike.getInstance().game_controller;
-		if (gc == null) return;
-		if (event.getHitBlock() == null) return;
-		if (!(event.getEntity() instanceof Arrow arrow)) return;
-
-		ItemStack arrowItem = arrow.getItemStack();
-		if (!arrowItem.hasItemMeta() || !arrowItem.getItemMeta().hasItemModel() || !arrowItem.getItemMeta().getItemModel().equals(
-				new NamespacedKey("crystalized", "supportive_arrow"))) {
-			return;
-		}
-		Location supportiveLocation = arrow.getLocation().clone();
-		if (event.getHitBlockFace() != null) {
-			supportiveLocation.add(event.getHitBlockFace().getDirection().multiply(0.15));
-		}
-		if (!(arrow.getShooter() instanceof Player shooter)) return;
-
-		Team shooterTeam = gc.teams.get_team(shooter);
-		if (shooterTeam == null) return;
-
-		arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED); //Just changes
-
-		GameController.SupportiveCircle supportiveCircle = new GameController.SupportiveCircle(supportiveLocation, shooterTeam);
-		gc.supportiveCircles.add(supportiveCircle);
-		supportiveLocation.getWorld().playSound(supportiveLocation, Sound.BLOCK_BEACON_ACTIVATE, 0.6F, 1.4F);
-
-		new BukkitRunnable() {
-			int repeats = 0;
-			@Override
-			public void run() {
-				if (repeats >= 10 || !arrow.isValid()) {
-					gc.supportiveCircles.remove(supportiveCircle);
-					arrow.remove();
-					cancel();
-					return;
-				}
-				int particlePoints = 20;
-				//The same logic as in dragon breath.
-				//made it so the ring can sale with radius, adds 0.5 until the radius
-				for (double radius = 1.0; radius <= LSItem.SUPPORTIVE_ARROW_RADIUS; radius += 0.5) {
-					for (int i = 0; i < particlePoints; i++) {
-						double angle = (Math.PI * 2.0 * i) / particlePoints;
-						double x = Math.cos(angle) * radius;
-						double z = Math.sin(angle) * radius;
-						Location particleLocation = supportiveLocation.clone().add(x, 0.15, z);
-						//supportiveLocation.getWorld().spawnParticle(Particle.DUST, particleLocation, 1, 0.0, 0.0, 0.0, 0.0, supportiveParticle);
-						//This was added to so that players can see diffrent particles, no package events needed
-						//goes through the players in the world which will view the particles
-						for (Player viewer : supportiveLocation.getWorld().getPlayers()) {
-							//gets the viewers teamer
-							Team viewerTeam = gc.teams.get_team(viewer);
-							//this determines how the arrow should look like based on the shooters team, viewers team and the size
-							//specattorers also handled
-							Particle.DustOptions particle = LSItem.getSupportiveParticle(shooterTeam, viewerTeam, 1.0F);
-							//this spawns the particles for the individual players with the correct color
-							viewer.spawnParticle(Particle.DUST, particleLocation, 1, 0.0, 0.0, 0.0, 0.0, particle);
-						}
-					}
-				}
-				//Now works with radius from LS item. For eassier changes
-				for (Player player : supportiveLocation.getNearbyPlayers(LSItem.SUPPORTIVE_ARROW_RADIUS)) {
-					Team playerTeam = gc.teams.get_team(player);
-					if (playerTeam == null || playerTeam != shooterTeam)continue;
-					PlayerData pd = gc.playerDataManager.get(player);
-					if (pd == null) continue;
-
-					//Anti heal cancels the supportive area pretty much
-					if (pd.antiHealTicks > 0) {
-						continue;
-					}
-
-					if (pd.supportiveHealCooldownTicks <= 0) {
-						// TODO document less heal for shooter in item description
-						//Made so now it can easily be nerfed in LS item class.
-						if(player.equals(shooter)){
-							player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, LSItem.SUPPORTIVE_SHOOTER_REGEN_DURATION, 0, false, false, true));
-						}
-						else {
-							player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, LSItem.SUPPORTIVE_TEAMMATE_REGEN_DURATION, 0, false, false, true));
-						}
-						player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7F, 1.2F);
-						player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1.0, 0), 4, 0.35, 0.5, 0.35, 0.0);
-						//This is similiar logic for when you get healed the particles for individual players looks diffrent depended on the team
-						Location healingParticleLocation = player.getLocation().add(0, 1.0, 0);
-						for (Player viewer : player.getWorld().getPlayers()) {
-							Team viewerTeam = gc.teams.get_team(viewer);
-							Particle.DustOptions particle = LSItem.getSupportiveParticle(shooterTeam, viewerTeam, 1.0F);
-							//Healing burst of particles
-							viewer.spawnParticle(Particle.DUST, healingParticleLocation, 8, 0.4, 0.5, 0.4, 0.0, particle);
-						}
-						//player.getWorld().spawnParticle(Particle.DUST, player.getLocation().add(0, 1.0, 0), 8, 0.4, 0.5, 0.4, 0.0, supportiveParticle);
-						pd.supportiveHealCooldownTicks = SUPPORTIVE_HEAL_COOLDOWN;
-					}
-				}
-				repeats++;
-			}
-		}.runTaskTimer(Litestrike.getInstance(), 1, 15);
-	}
-
 	private static boolean isHealingArrow(ItemStack arrowItem) {
 		if (arrowItem == null || arrowItem.getType() != Material.TIPPED_ARROW
 				|| !(arrowItem.getItemMeta() instanceof PotionMeta potionMeta)
@@ -683,18 +521,6 @@ public class PlayerListener implements Listener {
 	public void loadCrossbow(EntityLoadCrossbowEvent event) {
 		if (Litestrike.getInstance().game_controller.round_state == RoundState.PreRound) {
 			event.setCancelled(true);
-		}
-	}
-
-	// prevents healing if player is under anti heal
-	@EventHandler
-	public void onRegainHealth(EntityRegainHealthEvent e) {
-		if (!(e.getEntity() instanceof Player player)) return;
-		GameController gc = Litestrike.getInstance().game_controller;
-		if (gc == null) return;
-		PlayerData pd = gc.playerDataManager.get(player);
-		if (pd != null && pd.antiHealTicks > 0) {
-			e.setCancelled(true);
 		}
 	}
 }
