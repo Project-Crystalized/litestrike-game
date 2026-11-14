@@ -55,6 +55,9 @@ public class LSItem {
 
 	public static final double LOCATING_ARROW_RADIUS = 7.0;
 
+	// the heal burst of a healing arrow: radius of the area it heals
+	public static final double HEALING_ARROW_RADIUS = 1.0;
+
 	public static final NamespacedKey BREEZE_DAGGER_STATE_KEY = new NamespacedKey("crystalized", "breeze_dagger_state");
 	public static final NamespacedKey LOCATING_ARROW_KEY = new NamespacedKey("crystalized", "locating_arrow");
 

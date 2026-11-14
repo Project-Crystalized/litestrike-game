@@ -247,7 +247,9 @@ public class PlayerListener implements Listener {
 			if (pd == null) return;
 		}
 
-		// healing arrows deal no damage, they only heal allies via proximity
+		// healing arrows deal no damage; their heal comes from the impact
+		// AOE (onHealingArrowHit). the 0 damage also makes the arrow
+		// register the hit on teammates instead of flying through them
 		if (e instanceof EntityDamageByEntityEvent ebe
 				&& ebe.getDamager() instanceof Arrow arrow
 				&& arrow.getCustomEffects().stream().anyMatch(effect -> effect.getType() == PotionEffectType.REGENERATION)) {
@@ -347,6 +349,7 @@ public class PlayerListener implements Listener {
 		new BukkitRunnable() {
 			//will repeat 3 times
 			int repeats = 0;
+
 			@Override
 			public void run() {
 				if (repeats >= 3 || !locatingArrow.isValid()) {
@@ -372,6 +375,9 @@ public class PlayerListener implements Listener {
 					if (blocked != null) {
 						continue;
 					}
+					// warning for the revealed enemy: you have been spotted
+					// (player.playSound is heard by this player only, not the world)
+					enemy.playSound(enemy.getLocation(), Sound.ENTITY_ENDER_EYE_LAUNCH, 0.7F, 1.6F);
 					enemy.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 40, 0, false, false, true));
 
 					/*
@@ -411,79 +417,72 @@ public class PlayerListener implements Listener {
 		}.runTaskTimer(Litestrike.getInstance(), 0L, 20L);
 	}
 
-	private static boolean isHealingArrow(ItemStack arrowItem) {
-		if (arrowItem == null || arrowItem.getType() != Material.TIPPED_ARROW
-				|| !(arrowItem.getItemMeta() instanceof PotionMeta potionMeta)
-				|| potionMeta.hasItemModel()) {
-			return false;
-		}
-		return potionMeta.getCustomEffects().stream().anyMatch(effect -> effect.getType() == PotionEffectType.REGENERATION);
-	}
-
+	// the AOE heal of a healing arrow is the only healing it does, so the
+	// vanilla tipped-arrow effect on the directly hit entity is always
+	// cancelled
 	@EventHandler
 	public void onPotionEffect(EntityPotionEffectEvent event) {
 		if (event.getCause() != EntityPotionEffectEvent.Cause.ARROW
-				|| !(event.getEntity() instanceof Player target)
 				|| !(event.getSource() instanceof Arrow arrow)) {
+			return;
+		}
+		boolean healing = arrow.getCustomEffects().stream().anyMatch(effect -> effect.getType() == PotionEffectType.REGENERATION);
+		if (healing) {
+			event.setCancelled(true);
+		}
+	}
+
+	// wherever a healing arrow lands - on a block, an enemy or a teammate -
+	// it pops a small heal burst: a particle ring marks the area and every
+	// teammate of the shooter inside the radius (except the shooter) gets a
+	// short regeneration. the arrow deals no damage either way
+	@EventHandler
+	public void onHealingArrowHit(ProjectileHitEvent event) {
+		GameController gc = Litestrike.getInstance().game_controller;
+		if (gc == null) {
+			return;
+		}
+		if (!(event.getEntity() instanceof Arrow arrow)) {
 			return;
 		}
 		boolean healing = arrow.getCustomEffects().stream().anyMatch(effect -> effect.getType() == PotionEffectType.REGENERATION);
 		if (!healing) {
 			return;
 		}
-		GameController gc = Litestrike.getInstance().game_controller;
-		if (gc == null) {
+		if (!(arrow.getShooter() instanceof Player shooter)) {
 			return;
 		}
-		if (!(arrow.getShooter() instanceof Player shooter) || shooter.equals(target)) {
-			event.setCancelled(true);
+		Team shooter_team = gc.teams.get_team(shooter);
+		if (shooter_team == null) {
 			return;
 		}
-		Team shooterTeam = gc.teams.get_team(shooter);
-		Team targetTeam = gc.teams.get_team(target);
-		if (shooterTeam == null || targetTeam == null || shooterTeam != targetTeam) {
-			event.setCancelled(true);
-		}
-	}
 
-	private static void trackHealingArrow(Arrow arrow, Player shooter) {
-		GameController gc = Litestrike.getInstance().game_controller;
-		if (gc == null) {
-			return;
+		Location impact = arrow.getLocation().clone();
+		if (event.getHitBlock() != null && event.getHitBlockFace() != null) {
+			// move slightly off the face so the particles are not inside the block
+			impact.add(event.getHitBlockFace().getDirection().multiply(0.15));
 		}
-		Team shooterTeam = gc.teams.get_team(shooter);
-		if (shooterTeam == null) {
-			return;
-		}
-		new BukkitRunnable() {
-			int ticks = 0;
 
-			@Override
-			public void run() {
-				if (!arrow.isValid() || ticks++ >= 300) {
-					cancel();
-					return;
-				}
-				boolean healed = false;
-				for (Player ally : arrow.getLocation().getNearbyPlayers(2.0)) {
-					if (ally.equals(shooter) || shooterTeam != gc.teams.get_team(ally)) {
-						continue;
-					}
-					arrow.getCustomEffects().stream().filter(effect -> effect.getType() == PotionEffectType.REGENERATION)
-							.forEach(ally::addPotionEffect);
-					healed = true;
-				}
-				if (!healed) {
-					return;
-				}
-				Location loc = arrow.getLocation();
-				loc.getWorld().spawnParticle(Particle.HEART, loc, 8, 0.5, 0.5, 0.5);
-				loc.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, loc, 8, 0.5, 0.5, 0.5);
-				loc.getWorld().playSound(loc, Sound.ENTITY_SPLASH_POTION_BREAK, 1.0F, 1.0F);
-				arrow.remove();
-				cancel();
+		// particle indicator: heart burst in the middle, ring on the edge
+		impact.getWorld().spawnParticle(Particle.HEART, impact.clone().add(0, 0.4, 0), 5, 0.25, 0.25, 0.25, 0);
+		int ring_points = 12;
+		for (int i = 0; i < ring_points; i++) {
+			double angle = (Math.PI * 2.0 * i) / ring_points;
+			Location ring_point = impact.clone().add(
+					Math.cos(angle) * LSItem.HEALING_ARROW_RADIUS, 0.1,
+					Math.sin(angle) * LSItem.HEALING_ARROW_RADIUS);
+			impact.getWorld().spawnParticle(Particle.DUST, ring_point, 1, 0, 0, 0, 0,
+					new Particle.DustOptions(Color.LIME, 1.0F));
+		}
+		impact.getWorld().playSound(impact, Sound.ENTITY_SPLASH_POTION_BREAK, 1.0F, 1.2F);
+
+		// one heal application, 2 seconds of regeneration 2
+		for (Player ally : impact.getNearbyPlayers(LSItem.HEALING_ARROW_RADIUS)) {
+			if (ally.equals(shooter) || gc.teams.get_team(ally) != shooter_team) {
+				continue;
 			}
-		}.runTaskTimer(Litestrike.getInstance(), 0L, 1L);
+			ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 2 * 20, 1, false, false, true));
+		}
 	}
 
 	@EventHandler
@@ -492,10 +491,6 @@ public class PlayerListener implements Listener {
 		if (Litestrike.getInstance().game_controller.round_state != RoundState.PreRound) {
 			if (event.getEntity() instanceof Player p) {
 				Litestrike.getInstance().game_controller.playerDataManager.get(p).bow_shots += 1;
-				if (event.getProjectile() instanceof Arrow arrow
-						&& isHealingArrow(event.getConsumable())) {
-					trackHealingArrow(arrow, p);
-				}
 			}
 			return;
 		}
