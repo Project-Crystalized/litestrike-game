@@ -22,6 +22,7 @@ import io.papermc.paper.command.brigadier.Commands;
 
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 
 public class DebugCommands {
 
@@ -171,14 +172,17 @@ public class DebugCommands {
 	private int run_maps(CommandContext<CommandSourceStack> context) {
 		CommandSender commandSender = context.getSource().getSender();
 		MapRegistry registry = Litestrike.getInstance().map_registry;
+		commandSender.sendMessage(Component.empty());
 		for (MapData md : registry.maps()) {
 			String line = (md.enabled ? "[enabled] " : "[disabled] ")
 					+ md.world.getName() + " -> \"" + md.map_name + "\"";
 			if (registry.active() == md) {
 				line += " (active)";
 			}
-			commandSender.sendMessage(line);
+			commandSender.sendMessage(
+					Component.text(line, md.enabled ? NamedTextColor.GREEN : NamedTextColor.RED));
 		}
+		commandSender.sendMessage(Component.empty());
 		return Command.SINGLE_SUCCESS;
 	}
 
