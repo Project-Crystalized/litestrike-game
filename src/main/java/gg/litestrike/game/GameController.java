@@ -92,6 +92,7 @@ public class GameController {
 
 	public GameController(MapData map) {
 		this.map = map;
+		PlayerListener.modify_map_enabled = false;
 		Bukkit.getLogger().info("Starting game with game_id: " + game_reference + " on map " + map.map_name
 				+ " (world " + map.world.getName() + ")");
 		for (Player player : teams.get_all_players()) {

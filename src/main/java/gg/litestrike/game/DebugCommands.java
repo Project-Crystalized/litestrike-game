@@ -46,7 +46,8 @@ public class DebugCommands {
 				.then(adminCommand(buildPlayerInfo()))
 				.then(adminCommand(buildKillsound()))
 				.then(adminCommand(buildSetMap()))
-				.then(adminCommand(buildMap()));
+				.then(adminCommand(buildMap()))
+				.then(adminCommand(buildModifyMap()));
 		for (LiteralArgumentBuilder<CommandSourceStack> child : extraChildren) {
 			root.then(child);
 		}
@@ -111,6 +112,37 @@ public class DebugCommands {
 								.suggests((context, builder) -> suggestMatching(builder,
 										List.of("enable", "disable")))
 								.executes(this::run_map_state)));
+	}
+
+	public LiteralArgumentBuilder<CommandSourceStack> buildModifyMap() {
+		return Commands.literal("modifymap")
+				.then(Commands.argument("state", StringArgumentType.word())
+						.suggests((context, builder) -> suggestMatching(builder,
+								List.of("enable", "disable")))
+						.executes(this::run_modify_map));
+	}
+
+	private int run_modify_map(CommandContext<CommandSourceStack> context) {
+		CommandSender commandSender = context.getSource().getSender();
+		String state = context.getArgument("state", String.class);
+		switch (state) {
+			case "enable" -> {
+				PlayerListener.modify_map_enabled = true;
+				commandSender.sendMessage("Map modification enabled: block breaking and damage to "
+						+ "non-player entities (e.g. /kill on armor stands) are allowed until the "
+						+ "next game starts or you run /litestrike modifymap disable.");
+			}
+			case "disable" -> {
+				PlayerListener.modify_map_enabled = false;
+				commandSender.sendMessage("Map modification disabled: block breaking and entity "
+						+ "damage are protected again.");
+			}
+			default -> {
+				commandSender.sendMessage("Expected 'enable' or 'disable', got: " + state);
+				return 0;
+			}
+		}
+		return Command.SINGLE_SUCCESS;
 	}
 
 	private int run_force_start(CommandContext<CommandSourceStack> context) {
@@ -208,9 +240,6 @@ public class DebugCommands {
 		md.enabled = enable;
 		String reply = "Map \"" + md.map_name + "\" (world " + world + ") is now "
 				+ (enable ? "enabled and in the rotation" : "disabled and out of the rotation");
-		// with no game running, the active map is the next game's map, so skip
-		// it right away when it just got disabled. while a game is running on
-		// it, the round finishes first and selectNext() skips it at round end.
 		if (!enable && registry.active() == md && Litestrike.getInstance().game_controller == null) {
 			registry.selectNext();
 			MapData next = registry.active();

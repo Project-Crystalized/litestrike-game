@@ -50,6 +50,8 @@ import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
 import java.util.List;
 
 public class PlayerListener implements Listener {
+	public static boolean modify_map_enabled = false;
+
 	private LSChatRenderer chat_renderer = new LSChatRenderer();
 
 
@@ -160,11 +162,19 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onBlockBreak(BlockBreakEvent event) {
+		if (PlayerListener.modify_map_enabled) {
+			event.setCancelled(false);
+			return;
+		}
 		event.setCancelled(true);
 	}
 
 	@EventHandler
 	public void onHangingBreak(HangingBreakByEntityEvent event) {
+		if (PlayerListener.modify_map_enabled) {
+			event.setCancelled(false);
+			return;
+		}
 		event.setCancelled(true);
 	}
 
@@ -234,9 +244,12 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onDamage(EntityDamageEvent e) {
 		GameController gc = Litestrike.getInstance().game_controller;
-		// PostRound falls through into the normal damage pipeline, so the
-		// settle phase still hurts: players can kill each other, the still
-		// ticking bomb damages, and fall/fire damage is lethal.
+		if (PlayerListener.modify_map_enabled) {
+			if (e.getEntity() instanceof Player) {
+				e.setCancelled(true);
+			}
+			return;
+		}
 		if (gc == null || gc.round_state == RoundState.PreRound
 				|| gc.round_state == RoundState.GameFinished) {
 			e.setCancelled(true);
@@ -247,9 +260,6 @@ public class PlayerListener implements Listener {
 			if (pd == null) return;
 		}
 
-		// healing arrows deal no damage; their heal comes from the impact
-		// AOE (onHealingArrowHit). the 0 damage also makes the arrow
-		// register the hit on teammates instead of flying through them
 		if (e instanceof EntityDamageByEntityEvent ebe
 				&& ebe.getDamager() instanceof Arrow arrow
 				&& arrow.getCustomEffects().stream().anyMatch(effect -> effect.getType() == PotionEffectType.REGENERATION)) {
