@@ -36,17 +36,24 @@ public class DebugCommands {
 	}
 
 	public LiteralArgumentBuilder<CommandSourceStack> build(LiteralArgumentBuilder<CommandSourceStack>... extraChildren) {
+		// everything but "maps" changes game state, so those stay admin-gated.
+		// "maps" is purely informational and open to everyone.
 		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("litestrike")
-				.requires(source -> source.getSender().hasPermission("litestrike.command.game"))
-				.then(buildMapdata())
-				.then(buildForceStart())
-				.then(buildPlayerInfo())
-				.then(buildKillsound())
-				.then(buildSetMap());
+				.then(buildMaps())
+				.then(adminCommand(buildMapdata()))
+				.then(adminCommand(buildForceStart()))
+				.then(adminCommand(buildPlayerInfo()))
+				.then(adminCommand(buildKillsound()))
+				.then(adminCommand(buildSetMap()))
+				.then(adminCommand(buildMap()));
 		for (LiteralArgumentBuilder<CommandSourceStack> child : extraChildren) {
 			root.then(child);
 		}
 		return root;
+	}
+
+	private LiteralArgumentBuilder<CommandSourceStack> adminCommand(LiteralArgumentBuilder<CommandSourceStack> node) {
+		return node.requires(source -> source.getSender().hasPermission("litestrike.command.game"));
 	}
 
 	public LiteralArgumentBuilder<CommandSourceStack> buildMapdata() {
@@ -86,6 +93,23 @@ public class DebugCommands {
 								Litestrike.getInstance().map_registry.maps().stream()
 										.map(md -> md.world.getName()).toList()))
 						.executes(this::run_setmap));
+	}
+
+	public LiteralArgumentBuilder<CommandSourceStack> buildMaps() {
+		return Commands.literal("maps")
+				.executes(this::run_maps);
+	}
+
+	public LiteralArgumentBuilder<CommandSourceStack> buildMap() {
+		return Commands.literal("map")
+				.then(Commands.argument("world", StringArgumentType.word())
+						.suggests((context, builder) -> suggestMatching(builder,
+								Litestrike.getInstance().map_registry.maps().stream()
+										.map(md -> md.world.getName()).toList()))
+						.then(Commands.argument("state", StringArgumentType.word())
+								.suggests((context, builder) -> suggestMatching(builder,
+										List.of("enable", "disable")))
+								.executes(this::run_map_state)));
 	}
 
 	private int run_force_start(CommandContext<CommandSourceStack> context) {
@@ -141,6 +165,54 @@ public class DebugCommands {
 			}
 		}
 		commandSender.sendMessage("Map " + md.map_name + " (world " + world + ") is now active, the next game runs on it");
+		return Command.SINGLE_SUCCESS;
+	}
+
+	private int run_maps(CommandContext<CommandSourceStack> context) {
+		CommandSender commandSender = context.getSource().getSender();
+		MapRegistry registry = Litestrike.getInstance().map_registry;
+		for (MapData md : registry.maps()) {
+			String line = (md.enabled ? "[enabled] " : "[disabled] ")
+					+ md.world.getName() + " -> \"" + md.map_name + "\"";
+			if (registry.active() == md) {
+				line += " (active)";
+			}
+			commandSender.sendMessage(line);
+		}
+		return Command.SINGLE_SUCCESS;
+	}
+
+	private int run_map_state(CommandContext<CommandSourceStack> context) {
+		CommandSender commandSender = context.getSource().getSender();
+		String world = context.getArgument("world", String.class);
+		String state = context.getArgument("state", String.class);
+		if (!state.equals("enable") && !state.equals("disable")) {
+			commandSender.sendMessage("Expected 'enable' or 'disable', got: " + state);
+			return 0;
+		}
+		MapRegistry registry = Litestrike.getInstance().map_registry;
+		MapData md = registry.byName(world);
+		if (md == null) {
+			commandSender.sendMessage("No litestrike map is registered in world " + world);
+			return 0;
+		}
+		boolean enable = state.equals("enable");
+		if (md.enabled == enable) {
+			commandSender.sendMessage("Map \"" + md.map_name + "\" (world " + world + ") is already " + state + "d");
+			return Command.SINGLE_SUCCESS;
+		}
+		md.enabled = enable;
+		String reply = "Map \"" + md.map_name + "\" (world " + world + ") is now "
+				+ (enable ? "enabled and in the rotation" : "disabled and out of the rotation");
+		// with no game running, the active map is the next game's map, so skip
+		// it right away when it just got disabled. while a game is running on
+		// it, the round finishes first and selectNext() skips it at round end.
+		if (!enable && registry.active() == md && Litestrike.getInstance().game_controller == null) {
+			registry.selectNext();
+			MapData next = registry.active();
+			reply += ". The next game runs on \"" + next.map_name + "\" (world " + next.world.getName() + ")";
+		}
+		commandSender.sendMessage(reply);
 		return Command.SINGLE_SUCCESS;
 	}
 

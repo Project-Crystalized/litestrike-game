@@ -36,6 +36,9 @@ public class MapData implements Listener {
 
 	public String map_name;
 
+	// false = out of the rotation, admins toggle it via /litestrike map
+	public boolean enabled = true;
+
 	// toggelable map-specific features
 	public MapFeatures map_features;
 

@@ -120,6 +120,13 @@ public class MapRegistry {
 	}
 
 	public void selectNext() {
-		setActive(maps.get((map_cursor + 1) % maps.size()));
+		for (int i = 1; i <= maps.size(); i++) {
+			MapData candidate = maps.get((map_cursor + i) % maps.size());
+			if (candidate.enabled) {
+				setActive(candidate);
+				return;
+			}
+		}
+		// all maps are disabled: keep the current one so the server never gets stuck
 	}
 }
