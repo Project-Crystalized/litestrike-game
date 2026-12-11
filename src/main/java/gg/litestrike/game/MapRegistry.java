@@ -4,6 +4,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -13,6 +15,8 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 
 public class MapRegistry {
+	private static final Set<String> DEFAULT_ENABLED_MAPS = Set.of("portside", "zero", "ancient");
+
 	private final List<MapData> maps = new ArrayList<>();
 	private int map_cursor = 0;
 
@@ -63,6 +67,13 @@ public class MapRegistry {
 				md.check_chunk(c);
 			}
 		}
+
+		if (!active().enabled) {
+			selectNext();
+			if (!active().enabled) {
+				Bukkit.getLogger().warning("[Litestrike] no default-enabled map is present; keeping the current map");
+			}
+		}
 	}
 
 	private void register(World w, String name) {
@@ -77,6 +88,7 @@ public class MapRegistry {
 		}
 		try {
 			MapData md = new MapData(w);
+			md.enabled = DEFAULT_ENABLED_MAPS.contains(md.map_name.toLowerCase(Locale.ROOT).trim());
 			maps.add(md);
 			Bukkit.getLogger().info("[Litestrike] registered map '" + md.map_name + "' in world " + w.getName());
 		} catch (Exception e) {
