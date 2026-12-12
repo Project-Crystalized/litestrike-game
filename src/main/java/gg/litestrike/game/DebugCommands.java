@@ -244,6 +244,11 @@ public class DebugCommands {
 			registry.selectNext();
 			MapData next = registry.active();
 			reply += ". The next game runs on \"" + next.map_name + "\" (world " + next.world.getName() + ")";
+			if (next != md) {
+				for (Player p : List.copyOf(md.world.getPlayers())) {
+					p.teleport(next.get_queue_spawn(next.world));
+				}
+			}
 		}
 		commandSender.sendMessage(reply);
 		return Command.SINGLE_SUCCESS;
