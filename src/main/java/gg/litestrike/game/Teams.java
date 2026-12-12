@@ -40,12 +40,17 @@ public class Teams {
 			return;
 		}
 
+		List<String> pool = new ArrayList<>();
+		for (Player p : Bukkit.getOnlinePlayers()) {
+			pool.add(p.getName());
+		}
+
 		List<String> list;
 		boolean is_ranked = game_conf.ranked;
 		if (is_ranked) {
-			list = generate_fair_teams();
+			list = generate_fair_teams(pool);
 		} else {
-			list = generate_random_teams();
+			list = generate_random_teams(pool);
 		}
 		int middle = list.size() / 2;
 
@@ -66,18 +71,18 @@ public class Teams {
 		breakers.removeIf(breaker -> Bukkit.getPlayer(breaker) == null);
 	}
 
-	private List<String> generate_random_teams() {
-		return Litestrike.getInstance().party_manager.generate_teams();
+	private List<String> generate_random_teams(List<String> pool) {
+		return Litestrike.getInstance().party_manager.generate_teams(pool);
 	}
 
-	private List<String> generate_fair_teams() {
-		List<String> best_team = Litestrike.getInstance().party_manager.generate_teams();
+	private List<String> generate_fair_teams(List<String> pool) {
+		List<String> best_team = Litestrike.getInstance().party_manager.generate_teams(pool);
 		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data();
 
 		if (Litestrike.getInstance().gameConfig.ranked) {
 			int best_diff_score = get_diff_score(best_team, player_ranks);
 			for (int i = 0; i < 3; i++) {
-				List<String> new_team = Litestrike.getInstance().party_manager.generate_teams();
+				List<String> new_team = Litestrike.getInstance().party_manager.generate_teams(pool);
 				int new_diff_score = get_diff_score(new_team, player_ranks);
 
 				if (new_diff_score < best_diff_score) {

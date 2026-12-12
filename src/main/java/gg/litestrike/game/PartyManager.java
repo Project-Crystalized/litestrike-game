@@ -1,10 +1,10 @@
 package gg.litestrike.game;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 import org.jetbrains.annotations.NotNull;
@@ -40,11 +40,8 @@ public class PartyManager implements PluginMessageListener {
 		partys.add(new_party);
 	}
 
-	public List<String> generate_teams() {
-		List<String> all_players = new ArrayList<>();
-		for (Player p : Bukkit.getOnlinePlayers()) {
-			all_players.add(p.getName());
-		}
+	public List<String> generate_teams(Collection<String> pool) {
+		List<String> all_players = new ArrayList<>(pool);
 		Collections.shuffle(all_players);
 		if (partys.isEmpty()) {
 			return all_players;
