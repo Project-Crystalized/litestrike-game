@@ -15,7 +15,7 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 
 public class MapRegistry {
-	private static final Set<String> DEFAULT_ENABLED_MAPS = Set.of("portside", "zero", "ancient");
+	private static final Set<String> DEFAULT_ENABLED_MAPS = Set.of("portside", "zero", "cs_ancient");
 
 	private final List<MapData> maps = new ArrayList<>();
 	private int map_cursor = 0;
