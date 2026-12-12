@@ -306,7 +306,8 @@ public class BombListener implements Listener {
 
 	@EventHandler(priority = EventPriority.LOW)
 	public void onInteractPlacing(PlayerInteractEvent e) {
-		if (e.getClickedBlock() != null && isInteractable(e.getClickedBlock().getType())) {
+		if (!PlayerListener.modify_map_enabled
+				&& e.getClickedBlock() != null && isInteractable(e.getClickedBlock().getType())) {
 			e.setCancelled(true);
 		}
 

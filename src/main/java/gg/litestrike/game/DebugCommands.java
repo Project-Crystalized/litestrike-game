@@ -128,14 +128,14 @@ public class DebugCommands {
 		switch (state) {
 			case "enable" -> {
 				PlayerListener.modify_map_enabled = true;
-				commandSender.sendMessage("Map modification enabled: block breaking and damage to "
-						+ "non-player entities (e.g. /kill on armor stands) are allowed until the "
-						+ "next game starts or you run /litestrike modifymap disable.");
+				commandSender.sendMessage("Map modification enabled: block breaking, container "
+						+ "use, and damage to non-player entities (armor stands, paintings, ...) are "
+						+ "allowed until the next game starts or you run /litestrike modifymap disable.");
 			}
 			case "disable" -> {
 				PlayerListener.modify_map_enabled = false;
-				commandSender.sendMessage("Map modification disabled: block breaking and entity "
-						+ "damage are protected again.");
+				commandSender.sendMessage("Map modification disabled: block breaking, container "
+						+ "use, and entity damage are protected again.");
 			}
 			default -> {
 				commandSender.sendMessage("Expected 'enable' or 'disable', got: " + state);
