@@ -26,9 +26,6 @@ public class QueueSystem implements PluginMessageListener {
 
 	private static int last_velocity_que_update;
 
-	// this is set by the /force_start command
-	public static boolean is_force_starting = false;
-
 	public static QueueScoreboard qsb;
 
 	public QueueSystem() {
@@ -55,14 +52,9 @@ public class QueueSystem implements PluginMessageListener {
 				qsb.update_player_count();
 
 				int in_que = people_in_que();
-				// if more then 6 players online, count down, else reset countdown
-				if ((in_que >= Litestrike.getInstance().gameConfig.playersToStart && in_que % 2 == 0) || is_force_starting) {
-					if (in_que >= Litestrike.getInstance().gameConfig.playerCap) {
-						is_force_starting = true;
-					}
-					countdown -= 1;
-					count_down_animation(countdown);
-				} else {
+				if (in_que < Litestrike.getInstance().gameConfig.playersToStart
+						|| in_que % 2 != 0
+						|| Bukkit.getOnlinePlayers().isEmpty()) {
 					if (countdown != 11) {
 						Audience.audience(Bukkit.getOnlinePlayers())
 								.sendMessage(text("Stopped Countdown, wrong number of players.").color(Litestrike.YELLOW));
@@ -71,36 +63,48 @@ public class QueueSystem implements PluginMessageListener {
 					return;
 				}
 
-				// if countdown reaches zero, we start the game
-				if (countdown == 0 || is_force_starting) {
+				if (in_que >= Litestrike.getInstance().gameConfig.playerCap) {
 					countdown = 11;
-					is_force_starting = false;
-
-					if (Bukkit.getOnlinePlayers().isEmpty()) {
-						Bukkit.getLogger().warning("A game start was triggered but nobody is online, skipping game start");
-						return;
-					}
-
-					Litestrike ls = Litestrike.getInstance();
-					List<Player> roster = List.copyOf(Bukkit.getOnlinePlayers());
-					ls.game_controller = new GameController(ls.map_registry.active(), roster);
-					Bukkit.getLogger().info("A GAME is starting!");
-					SoundEffects.game_start();
-
-					for (Player p : Bukkit.getOnlinePlayers()) {
-						p.getInventory().clear();
-					}
-
-					// signals that the game has started to the proxy
-					Litestrike.getInstance().sendPluginMessage("crystalized:main", "start_game");
-
-					Litestrike.getInstance().party_manager.clear_partys();
-
+					start_game();
 					return;
+				}
+
+				countdown -= 1;
+				count_down_animation(countdown);
+
+				if (countdown == 0) {
+					countdown = 11;
+					start_game();
 				}
 			}
 		}.runTaskTimer(Litestrike.getInstance(), 1, 20);
 
+	}
+
+	public static boolean start_game() {
+		Litestrike ls = Litestrike.getInstance();
+		if (ls.game_controller != null) {
+			return false;
+		}
+
+		List<Player> roster = List.copyOf(Bukkit.getOnlinePlayers());
+		if (roster.isEmpty()) {
+			return false;
+		}
+
+		ls.game_controller = new GameController(ls.map_registry.active(), roster);
+		Bukkit.getLogger().info("A GAME is starting!");
+		SoundEffects.game_start();
+
+		for (Player p : roster) {
+			p.getInventory().clear();
+		}
+
+		// signals that the game has started to the proxy
+		ls.sendPluginMessage("crystalized:main", "start_game");
+
+		ls.party_manager.clear_partys();
+		return true;
 	}
 
 	public static int people_in_que() {
