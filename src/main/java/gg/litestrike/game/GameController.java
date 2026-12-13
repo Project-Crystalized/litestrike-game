@@ -128,17 +128,7 @@ public class GameController {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				boolean game_over = update_game_state();
-				if (game_over) {
-					for (Player p : Bukkit.getOnlinePlayers()) {
-						p.kick();
-					}
-					Litestrike.getInstance().party_manager.clear_partys();
-					Litestrike.getInstance().game_controller = null;
-					MapRegistry registry = Litestrike.getInstance().map_registry;
-					if (registry.active() == map) {
-						registry.selectNext();
-					}
+				if (update_game_state()) {
 					cancel();
 				}
 			}
@@ -190,12 +180,25 @@ public class GameController {
 				break;
 			case RoundState.GameFinished: {
 				if (phase_timer == Litestrike.getInstance().gameConfig.finishTime) {
-					return true; // remove the update_game_state task
+					end_game();
+					return true;
 				}
 			}
 				break;
 		}
 		return false;
+	}
+
+	private void end_game() {
+		for (Player p : Bukkit.getOnlinePlayers()) {
+			p.kick();
+		}
+		Litestrike.getInstance().party_manager.clear_partys();
+		Litestrike.getInstance().game_controller = null;
+		MapRegistry registry = Litestrike.getInstance().map_registry;
+		if (registry.active() == map) {
+			registry.selectNext();
+		}
 	}
 
 	// Chat/sound warnings at 30, 20 and 10 seconds left on the round clock.
