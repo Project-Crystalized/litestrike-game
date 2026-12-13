@@ -16,20 +16,12 @@ public class SoundEffects {
 				.playSound(Sound.sound(Key.key("crystalized:effect.countdown_end"), AMBIENT, 1f, 1f));
 	}
 
+	// the sound's last beat is 4.2 seconds into the file, so trigger it this
+	// many ticks before the round starts to land that beat on the start
+	public static final int ROUND_START_SOUND_LEAD_TICKS = 84;
+
 	public static void round_start() {
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller;
-				if (gc.round_state != GameController.RoundState.PreRound) {
-					cancel();
-				}
-				if (gc.phase_timer == Litestrike.getInstance().gameConfig.preRoundTime - 80) {
-					Bukkit.getServer().playSound(Sound.sound(Key.key("crystalized:effect.ls_round_start"), AMBIENT, 1f, 1f));
-					cancel();
-				}
-			}
-		}.runTaskTimer(Litestrike.getInstance(), 150, 1);
+		Bukkit.getServer().playSound(Sound.sound(Key.key("crystalized:effect.ls_round_start"), AMBIENT, 1f, 1f));
 	}
 
 	public static void round_lost(Audience a) {

@@ -58,6 +58,7 @@ public class GameController {
 	// determined its reset to 0 and counts until (5 * 20) for the postround time.
 	// then the next round starts and it counts from 0 again
 	public int phase_timer = 0;
+	private boolean round_start_sound_played = false;
 
 	// the game_reference is printed in chat so that we can later search for the
 	// number in the chat logs
@@ -161,6 +162,12 @@ public class GameController {
 		// if the condition is met, call a method to advance to the next state
 		switch (round_state) {
 			case RoundState.PreRound: {
+				int sound_tick = Math.max(1,
+						Litestrike.getInstance().gameConfig.preRoundTime - SoundEffects.ROUND_START_SOUND_LEAD_TICKS);
+				if (!round_start_sound_played && phase_timer >= sound_tick) {
+					SoundEffects.round_start();
+					round_start_sound_played = true;
+				}
 				if (phase_timer == Litestrike.getInstance().gameConfig.preRoundTime) {
 					start_round();
 				}
@@ -492,6 +499,7 @@ public class GameController {
 	private void next_round() {
 		round_state = RoundState.PreRound;
 		phase_timer = 0;
+		round_start_sound_played = false;
 		round_number += 1;
 
 		int switch_round = Litestrike.getInstance().gameConfig.switchRound;
@@ -594,9 +602,6 @@ public class GameController {
 		for (Player p : teams.get_spectators()) {
 			p.setGameMode(GameMode.SPECTATOR);
 		}
-
-		// sound effect has a cooldown, so we call it here instead of in round_start
-		SoundEffects.round_start();
 
 		// give bomb to a random player
 		// generate int between 0 and placer teams size

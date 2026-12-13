@@ -19,7 +19,6 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.persistence.PersistentDataType;
 
 public class Teams {
-	// role of every participant in this game, spectators included
 	private final Map<UUID, Team> roles = new LinkedHashMap<>();
 
 	public static final TextColor PLACER_RED = TextColor.color(0xe31724);
@@ -127,7 +126,6 @@ public class Teams {
 		return best_team;
 	}
 
-	// get the difference in rp between the two teams
 	private int get_diff_score(List<String> teams, List<PlayerRankedData> player_ranks) {
 		int middle = teams.size() / 2;
 
@@ -290,7 +288,6 @@ public class Teams {
 		return names;
 	}
 
-	// returns all players that are not spectators
 	public List<Player> get_all_players() {
 		List<Player> new_list = new ArrayList<>();
 		new_list.addAll(this.get_breakers());
@@ -326,16 +323,13 @@ public class Teams {
 	// This puts the players team in to PDC so esentials can tell which players are on which team
 	// The names of teams can be different in each game, the essentials only need to compare if the name are called the same
 
-	// The update for all players on team swap etc
 	public void updateTeamPDC() {
 		for (Player player : get_participants()) {
 			updateTeamPDCindividual(player);
 		}
 	}
 
-	// Update for the individual on rejoin
 	public void updateTeamPDCindividual(Player player) {
-		// Gets the team and depending on it sets the PDC
 		Team team = get_team(player);
 		if (team == Team.Breaker) {
 			player.getPersistentDataContainer().set(TEAM_KEY, PersistentDataType.STRING, "breaker");
