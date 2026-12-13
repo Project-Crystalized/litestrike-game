@@ -68,7 +68,10 @@ public class PlayerListener implements Listener {
 		if (gc == null) {
 			return;
 		}
-		gc.playerDataManager.get(e.getPlayer()).jumps += 1;
+		PlayerData pd = gc.playerDataManager.get(e.getPlayer());
+		if (pd != null) {
+			pd.jumps += 1;
+		}
 	}
 
 	@EventHandler
@@ -123,6 +126,7 @@ public class PlayerListener implements Listener {
 
 		} else {
 			// if we are here, it means the player is rejoining
+			gc.teams.add_participant(p);
 			PlayerData pd = gc.playerDataManager.get(p);
 			if (pd != null) {
 				pd.did_leave = false;
@@ -288,7 +292,8 @@ public class PlayerListener implements Listener {
 		}
 		Team attacker_team = gc.teams.get_team(source.getUniqueId());
 		Team attacked_team = gc.teams.get_team(e.getEntity().getUniqueId());
-		if (attacker_team == null || attacked_team == null || attacked_team == attacker_team) {
+		if (!Teams.is_playing(attacker_team) || !Teams.is_playing(attacked_team)
+				|| attacked_team == attacker_team) {
 			e.setCancelled(true);
 			return;
 		}
@@ -535,7 +540,7 @@ class LSChatRenderer implements ChatRenderer.ViewerUnaware {
 	public Component render(Player source, Component sourceDisplayName, Component message) {
 		Team t = Litestrike.getInstance().game_controller.teams.get_team(source);
 		TextColor color;
-		if (t == null) {
+		if (t == null || t == Team.Spectator) {
 			color = Teams.SPECTATOR_GREY;
 		} else if (t == Team.Breaker) {
 			color = TextColor.color(0x22fb30);

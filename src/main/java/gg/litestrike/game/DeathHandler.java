@@ -160,7 +160,7 @@ public class DeathHandler implements Listener {
 		List<Player> assiters = new ArrayList<>();
 		for (PlayerData pd : gc.playerDataManager.getAll()) {
 			if (pd.assist_list.get(p) != null && pd.assist_list.get(p) > 3.9) {
-				Player player = Bukkit.getPlayer(pd.player);
+				Player player = Bukkit.getPlayer(pd.uuid);
 				if (player != null) {
 					assiters.add(player);
 				}
@@ -190,7 +190,8 @@ public class DeathHandler implements Listener {
 
 		Team damager_team = gc.teams.get_team(damager);
 		Team damaged_team = gc.teams.get_team(damage_receiver);
-		if (damager_team == null || damaged_team == null || damaged_team == damager_team) {
+		if (!Teams.is_playing(damager_team) || !Teams.is_playing(damaged_team)
+				|| damaged_team == damager_team) {
 			e.setCancelled(true);
 		} else {
 			Map<Player, Double> assist_list = gc.playerDataManager.get(damager).assist_list;

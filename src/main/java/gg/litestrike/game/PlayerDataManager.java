@@ -6,23 +6,24 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.bukkit.entity.Player;
 
 public class PlayerDataManager {
-	private final Map<String, PlayerData> dataMap = new LinkedHashMap<>();
+	private final Map<UUID, PlayerData> dataMap = new LinkedHashMap<>();
 
 	public void addPlayer(Player p) {
-		dataMap.put(p.getName(), new PlayerData(p));
+		dataMap.put(p.getUniqueId(), new PlayerData(p));
 	}
 
 	public PlayerData get(Player p) {
-		return dataMap.get(p.getName());
+		return dataMap.get(p.getUniqueId());
 	}
 
-	public PlayerData get(String name) {
-		return dataMap.get(name);
+	public PlayerData get(UUID uuid) {
+		return dataMap.get(uuid);
 	}
 
 	public Collection<PlayerData> getAll() {

@@ -190,8 +190,8 @@ public class LsDatabase {
 					+ " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 			PreparedStatement player_stmt = conn.prepareStatement(save_player);
 			for (PlayerData pd : gc.playerDataManager.getAll()) {
-				int is_winner = gc.teams.get_team(pd.player) == winner ? 1 : 0;
-				OfflinePlayer oplayer = Bukkit.getOfflinePlayer(pd.player);
+				int is_winner = gc.teams.get_team(pd.uuid) == winner ? 1 : 0;
+				OfflinePlayer oplayer = Bukkit.getOfflinePlayer(pd.uuid);
 
 				int did_leave_int = pd.did_leave ? 1 : 0;
 
@@ -245,7 +245,7 @@ public class LsDatabase {
 	private static void send_spectator_summary(GameController gc, Team winner, List<Component> rp_lines) {
 		List<Player> spectators = new ArrayList<>();
 		for (Player p : Bukkit.getOnlinePlayers()) {
-			if (gc.teams.get_team(p) == null) {
+			if (!gc.teams.is_playing(p)) {
 				spectators.add(p);
 			}
 		}

@@ -1,5 +1,7 @@
 package gg.litestrike.game;
 
+import java.util.List;
+
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
@@ -80,7 +82,8 @@ public class QueueSystem implements PluginMessageListener {
 					}
 
 					Litestrike ls = Litestrike.getInstance();
-					ls.game_controller = new GameController(ls.map_registry.active());
+					List<Player> roster = List.copyOf(Bukkit.getOnlinePlayers());
+					ls.game_controller = new GameController(ls.map_registry.active(), roster);
 					Bukkit.getLogger().info("A GAME is starting!");
 					SoundEffects.game_start();
 

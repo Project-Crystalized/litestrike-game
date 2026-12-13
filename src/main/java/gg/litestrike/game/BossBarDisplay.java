@@ -11,6 +11,7 @@ import net.kyori.adventure.text.Component;
 import org.geysermc.floodgate.api.FloodgateApi;
 
 import java.util.List;
+import java.util.UUID;
 
 public class BossBarDisplay {
 	BossBar bb;
@@ -61,8 +62,8 @@ public class BossBarDisplay {
 
 		// String bar = "\uE200"; // green start tile
 		String bar = "";
-		for (String name : gc.teams.get_initial_breakers()) {
-			Player p = Bukkit.getPlayer(name);
+		for (UUID uuid : gc.teams.get_initial_breakers()) {
+			Player p = Bukkit.getPlayer(uuid);
 			if (p == null) {
 				bar += "\uE14C";
 			} else if (p.getGameMode() == GameMode.SURVIVAL) {
@@ -93,8 +94,8 @@ public class BossBarDisplay {
 		bar += getRedScore(placer_wins_amt) + " ".repeat(4);
 
 		// bar += "\uE206"; // red start tile
-		for (String name : gc.teams.get_initial_placers()) {
-			Player p = Bukkit.getPlayer(name);
+		for (UUID uuid : gc.teams.get_initial_placers()) {
+			Player p = Bukkit.getPlayer(uuid);
 			if (p == null) {
 				bar += "\uE14F";
 			} else if (p.getGameMode() == GameMode.SURVIVAL) {

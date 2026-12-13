@@ -1,9 +1,13 @@
 package gg.litestrike.game;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
@@ -15,9 +19,8 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.persistence.PersistentDataType;
 
 public class Teams {
-	// these are the names of the players that where in the game when it started.
-	private List<String> placers;
-	private List<String> breakers;
+	// role of every participant in this game, spectators included
+	private final Map<UUID, Team> roles = new LinkedHashMap<>();
 
 	public static final TextColor PLACER_RED = TextColor.color(0xe31724);
 	public static final TextColor BREAKER_GREEN = TextColor.color(0x0f9415);
@@ -29,19 +32,20 @@ public class Teams {
 	// skillbased: generate_fair_teams
 	// random: generate_random_teams
 	// manual: both skillbased and random will take partys into account
-	public Teams() {
+	public Teams(Collection<Player> roster) {
 		GameConfig game_conf = Litestrike.getInstance().gameConfig;
 		if (game_conf.manualTeamsEnabled) {
-			create_manual_teams(game_conf);
-			if (breakers.size() == 0 || placers.size() == 0) {
+			create_manual_teams(game_conf, roster);
+			if (uuidsWithRole(Team.Breaker).isEmpty() || uuidsWithRole(Team.Placer).isEmpty()) {
 				Bukkit.getLogger().severe("One of the two teams was empty, pls check the manual team selection!");
 			}
-			log_teams("manual", breakers, placers, null);
+			add_spectators(roster);
+			log_teams("manual", namesWithRole(Team.Breaker), namesWithRole(Team.Placer), null);
 			return;
 		}
 
 		List<String> pool = new ArrayList<>();
-		for (Player p : Bukkit.getOnlinePlayers()) {
+		for (Player p : roster) {
 			pool.add(p.getName());
 		}
 
@@ -55,20 +59,45 @@ public class Teams {
 		int middle = list.size() / 2;
 
 		// if odd, breakers get more
-		breakers = list.subList(0, middle);
-		placers = list.subList(middle, list.size());
+		for (int i = 0; i < list.size(); i++) {
+			Player p = Bukkit.getPlayerExact(list.get(i));
+			if (p == null) {
+				continue;
+			}
+			roles.put(p.getUniqueId(), i < middle ? Team.Breaker : Team.Placer);
+		}
+		add_spectators(roster);
+
 		if (!is_ranked) {
-			log_teams("random", breakers, placers, null);
+			log_teams("random", list.subList(0, middle), list.subList(middle, list.size()), null);
 		}
 	}
 
-	private void create_manual_teams(GameConfig gc) {
-		Bukkit.getLogger().info("creating teams from manual selection");
-		placers = new ArrayList<>(gc.placers);
-		breakers = new ArrayList<>(gc.breakers);
+	private void add_spectators(Collection<Player> roster) {
+		for (Player p : roster) {
+			roles.putIfAbsent(p.getUniqueId(), Team.Spectator);
+		}
+	}
 
-		placers.removeIf(placer -> Bukkit.getPlayer(placer) == null);
-		breakers.removeIf(breaker -> Bukkit.getPlayer(breaker) == null);
+	private void create_manual_teams(GameConfig gc, Collection<Player> roster) {
+		Bukkit.getLogger().info("creating teams from manual selection");
+		Map<String, Player> by_name = new HashMap<>();
+		for (Player p : roster) {
+			by_name.put(p.getName(), p);
+		}
+
+		for (String name : gc.breakers) {
+			Player p = by_name.get(name);
+			if (p != null) {
+				roles.put(p.getUniqueId(), Team.Breaker);
+			}
+		}
+		for (String name : gc.placers) {
+			Player p = by_name.get(name);
+			if (p != null) {
+				roles.put(p.getUniqueId(), Team.Placer);
+			}
+		}
 	}
 
 	private List<String> generate_random_teams(List<String> pool) {
@@ -111,9 +140,13 @@ public class Teams {
 	}
 
 	public void switch_teams() {
-		List<String> temporary = placers;
-		placers = breakers;
-		breakers = temporary;
+		for (Map.Entry<UUID, Team> entry : roles.entrySet()) {
+			if (entry.getValue() == Team.Breaker) {
+				entry.setValue(Team.Placer);
+			} else if (entry.getValue() == Team.Placer) {
+				entry.setValue(Team.Breaker);
+			}
+		}
 	}
 
 	private void log_teams(String variant, List<String> breakers, List<String> placers, List<PlayerRankedData> ranks) {
@@ -159,35 +192,62 @@ public class Teams {
 	}
 
 	public List<Player> get_placers() {
-		return get_players(placers, false);
+		return get_players(Team.Placer, false);
 	}
 
 	public List<Player> get_alive_placers() {
-		return get_players(placers, true);
+		return get_players(Team.Placer, true);
 	}
 
 	public List<Player> get_breakers() {
-		return get_players(breakers, false);
+		return get_players(Team.Breaker, false);
 	}
 
 	public List<Player> get_alive_breakers() {
-		return get_players(breakers, true);
+		return get_players(Team.Breaker, true);
 	}
 
-	private List<Player> get_players(List<String> team, boolean alive) {
+	public List<Player> get_spectators() {
+		return get_players(Team.Spectator, false);
+	}
+
+	private List<Player> get_players(Team role, boolean alive) {
 		List<Player> player_list = new ArrayList<>();
-		for (Player p : Bukkit.getOnlinePlayers()) {
-			if (team.contains(p.getName()) && p.isConnected() && (!alive || !p.getGameMode().equals(GameMode.SPECTATOR))) {
+		for (Player p : get_participants()) {
+			if (roles.get(p.getUniqueId()) != role) {
+				continue;
+			}
+			if (!alive || !p.getGameMode().equals(GameMode.SPECTATOR)) {
 				player_list.add(p);
 			}
 		}
 		return player_list;
 	}
 
+	public List<Player> get_participants() {
+		List<Player> player_list = new ArrayList<>();
+		for (UUID uuid : roles.keySet()) {
+			Player p = Bukkit.getPlayer(uuid);
+			if (p != null && p.isConnected()) {
+				player_list.add(p);
+			}
+		}
+		return player_list;
+	}
+
+	public boolean is_participant(Player p) {
+		return roles.containsKey(p.getUniqueId());
+	}
+
+	public void add_participant(Player p) {
+		roles.putIfAbsent(p.getUniqueId(), Team.Spectator);
+	}
+
 	public List<Player> get_enemy_team_of(Player p) {
-		if (breakers.contains(p.getName())) {
+		Team team = get_team(p);
+		if (team == Team.Breaker) {
 			return get_placers();
-		} else if (placers.contains(p.getName())) {
+		} else if (team == Team.Placer) {
 			return get_breakers();
 		} else {
 			return null;
@@ -195,19 +255,39 @@ public class Teams {
 	}
 
 	public List<Player> get_team_of(Team t) {
-		if (t == Team.Breaker) {
-			return get_breakers();
-		} else {
-			return get_placers();
+		if (t == null || t == Team.Spectator) {
+			return List.of();
 		}
+		return get_players(t, false);
 	}
 
-	public List<String> get_initial_placers() {
-		return placers;
+	public List<UUID> get_initial_placers() {
+		return uuidsWithRole(Team.Placer);
 	}
 
-	public List<String> get_initial_breakers() {
-		return breakers;
+	public List<UUID> get_initial_breakers() {
+		return uuidsWithRole(Team.Breaker);
+	}
+
+	private List<UUID> uuidsWithRole(Team role) {
+		List<UUID> uuids = new ArrayList<>();
+		for (Map.Entry<UUID, Team> entry : roles.entrySet()) {
+			if (entry.getValue() == role) {
+				uuids.add(entry.getKey());
+			}
+		}
+		return uuids;
+	}
+
+	private List<String> namesWithRole(Team role) {
+		List<String> names = new ArrayList<>();
+		for (UUID uuid : uuidsWithRole(role)) {
+			Player p = Bukkit.getPlayer(uuid);
+			if (p != null) {
+				names.add(p.getName());
+			}
+		}
+		return names;
 	}
 
 	// returns all players that are not spectators
@@ -218,27 +298,20 @@ public class Teams {
 		return new_list;
 	}
 
+	public static boolean is_playing(Team t) {
+		return t == Team.Placer || t == Team.Breaker;
+	}
+
+	public boolean is_playing(Player p) {
+		return is_playing(get_team(p));
+	}
+
 	public Team get_team(Player p) {
-		return get_team(p.getName());
+		return roles.get(p.getUniqueId());
 	}
 
 	public Team get_team(UUID uuid) {
-		Player p = Bukkit.getPlayer(uuid);
-		if (p == null) {
-			return null;
-		}
-		return get_team(p.getName());
-	}
-
-	public Team get_team(String name) {
-		if (placers.contains(name)) {
-			return Team.Placer;
-		}
-
-		if (breakers.contains(name)) {
-			return Team.Breaker;
-		}
-		return null;
+		return roles.get(uuid);
 	}
 
 	public static TextColor get_team_color(Team t) {
@@ -255,7 +328,7 @@ public class Teams {
 
 	// The update for all players on team swap etc
 	public void updateTeamPDC() {
-		for (Player player : Bukkit.getOnlinePlayers()) {
+		for (Player player : get_participants()) {
 			updateTeamPDCindividual(player);
 		}
 	}

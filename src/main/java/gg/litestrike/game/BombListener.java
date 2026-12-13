@@ -442,11 +442,10 @@ public class BombListener implements Listener {
 			return;
 		}
 		e.setCancelled(true);
-		if (e.getEntity() instanceof Player
-				&& gc.teams.get_team(e.getEntity().getName()) == Team.Placer) {
+		if (e.getEntity() instanceof Player player
+				&& gc.teams.get_team(player) == Team.Placer) {
 			// if it got picked up by a player and that player is placer, then proceed
-			Player p = (Player) e.getEntity();
-			Bomb.give_bomb(p);
+			Bomb.give_bomb(player);
 		}
 	}
 

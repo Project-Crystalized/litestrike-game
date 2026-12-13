@@ -52,14 +52,14 @@ public class Ranking {
 
 		for (PlayerRankedData prd : player_ranks) {
 			OfflinePlayer offline_p = Bukkit.getOfflinePlayer(prd.uuid);
-			Team players_team = gc.teams.get_team(offline_p.getName());
+			Team players_team = gc.teams.get_team(prd.uuid);
 			int oldRp = prd.rp;
 
 			boolean did_win = players_team == winner_team;
 			int baseChange = get_win_loss_points(did_win, prd.rp);
 			double rawChange = baseChange;
 
-			PlayerData pd = gc.playerDataManager.get(offline_p.getName());
+			PlayerData pd = gc.playerDataManager.get(prd.uuid);
 			double perfBonus = 0;
 			boolean didLeave = false;
 			if (pd == null) {
@@ -285,23 +285,21 @@ class PlayerRankedData {
 	public static List<PlayerRankedData> load_player_data() {
 		List<PlayerRankedData> player_ranks = new ArrayList<>();
 		GameController gc = Litestrike.getInstance().game_controller;
-		List<String> player_names = new ArrayList<>();
+		List<UUID> player_ids = new ArrayList<>();
 		if (gc == null) {
 			// this is called at the beginning before gamecontroller is created, to make
 			// teams
-			player_names = Bukkit.getOnlinePlayers().stream().map(player -> player.getName()).collect(Collectors.toList());
+			player_ids = Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).collect(Collectors.toList());
 		} else {
 			// this is used at the end, to write data back to database
-			player_names.addAll(gc.teams.get_initial_breakers());
-			player_names.addAll(gc.teams.get_initial_placers());
+			player_ids.addAll(gc.teams.get_initial_breakers());
+			player_ids.addAll(gc.teams.get_initial_placers());
 		}
 
 		try (Connection conn = DriverManager.getConnection(LsDatabase.URL)) {
 			String query = "SELECT * FROM LsRanks WHERE player_uuid = ?";
 			PreparedStatement ps = conn.prepareStatement(query);
-			for (String player_name : player_names) {
-				UUID uuid = Bukkit.getOfflinePlayer(player_name).getUniqueId();
-
+			for (UUID uuid : player_ids) {
 				ps.setBytes(1, uuid_to_bytes(uuid));
 				ResultSet rs = ps.executeQuery();
 				player_ranks.add(new PlayerRankedData(rs, uuid));

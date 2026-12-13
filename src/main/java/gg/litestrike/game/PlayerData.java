@@ -4,6 +4,7 @@ import static net.kyori.adventure.text.Component.translatable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -14,6 +15,7 @@ import net.kyori.adventure.text.format.TextColor;
 
 public class PlayerData {
 
+	public final UUID uuid;
 	public String player;
 	private int money = 0;
 	public int kills = 0;
@@ -40,6 +42,7 @@ public class PlayerData {
 
 	// ONLY construct this from PlayerDataManager pls
 	public PlayerData(Player p) {
+		uuid = p.getUniqueId();
 		player = p.getName();
 	}
 

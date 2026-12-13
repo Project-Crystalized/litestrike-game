@@ -29,6 +29,7 @@ import java.util.logging.Level;
 enum Team {
 	Placer,
 	Breaker,
+	Spectator,
 }
 
 public final class Litestrike extends JavaPlugin implements PluginMessageListener {

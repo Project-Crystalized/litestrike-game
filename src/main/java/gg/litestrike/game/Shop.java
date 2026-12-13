@@ -63,7 +63,7 @@ public class Shop {
 		this.p = p;
 		player = p.getName();
 		shopBackground = getShopBackground(p);
-		currentView = Bukkit.getServer().createInventory(null, 54, title(p.getName()));
+		currentView = Bukkit.getServer().createInventory(null, 54, title(p));
 		shopLog = new ArrayList<>();
 	}
 
@@ -80,20 +80,20 @@ public class Shop {
 		return SHOP_BACKGROUND_DEFAULT;
 	}
 
-	private Component title(String p) {
+	private Component title(Player p) {
 		PlayerData pd = Litestrike.getInstance().game_controller.playerDataManager.get(p);
 		return Component.text("\uA000" + shopBackground + "\uE104" + pd.getMoney()).color(WHITE);
 	}
 
 	public void update_shop() {
-		currentView = Bukkit.getServer().createInventory(null, 54, title(player));
+		currentView = Bukkit.getServer().createInventory(null, 54, title(p));
 
 		for (LSItem item : LSItem.shopItems) {
 			if (item == null || item.slot == null) {
 				continue;
 			}
 			if (item.categ == ItemCategory.Defuser
-					&& Litestrike.getInstance().game_controller.teams.get_team(player) != Team.Breaker) {
+					&& Litestrike.getInstance().game_controller.teams.get_team(p) != Team.Breaker) {
 				continue;
 			}
 			currentView.setItem(item.slot, item.buildDisplayItem(player));
@@ -361,7 +361,7 @@ public class Shop {
 		currentEquip.clear();
 		currentEquip.put(LSItem.ItemCategory.Melee, LSItem.shopItems.get(2));
 		currentEquip.put(LSItem.ItemCategory.Range, LSItem.shopItems.get(4));
-		if (Litestrike.getInstance().game_controller.teams.get_team(player) == Team.Placer) {
+		if (Litestrike.getInstance().game_controller.teams.get_team(p) == Team.Placer) {
 			currentEquip.put(LSItem.ItemCategory.Armor, LSItem.shopItems.get(7));
 		} else {
 			currentEquip.put(LSItem.ItemCategory.Armor, LSItem.shopItems.get(6));

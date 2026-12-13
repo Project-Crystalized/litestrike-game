@@ -60,7 +60,7 @@ class TabListController {
 		Map<Team, List<Component>> rowsByTeam = new HashMap<>();
 
 		for (PlayerData pd : gc.playerDataManager.getAll()) {
-			Player player = Bukkit.getPlayer(pd.player);
+			Player player = Bukkit.getPlayer(pd.uuid);
 			Component player_stats = text(pd.kills)
 					.append(text(" / "))
 					.append(text(pd.deaths))
@@ -88,7 +88,7 @@ class TabListController {
 			String dots = ".".repeat(center_padding);
 			player_status = player_status.append(text(dots).color(NamedTextColor.GRAY)).append(player_stats);
 
-			rowsByTeam.computeIfAbsent(gc.teams.get_team(pd.player), k -> new ArrayList<>()).add(player_status);
+			rowsByTeam.computeIfAbsent(gc.teams.get_team(pd.uuid), k -> new ArrayList<>()).add(player_status);
 		}
 
 		return rowsByTeam;

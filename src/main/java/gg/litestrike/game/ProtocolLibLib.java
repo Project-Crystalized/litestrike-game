@@ -51,7 +51,7 @@ public class ProtocolLibLib implements PacketListener {
 			Player updated_player = get_player_by_entity_id(equipWrapper.getEntityId());
 			if (gc == null
 					|| updated_player == null
-					|| (gc.teams.get_team(event.getUser().getUUID()) != null && gc.teams.get_team(updated_player) != gc.teams.get_team(event.getUser().getUUID()))
+					|| (gc.teams.is_playing(gc.teams.get_team(event.getUser().getUUID())) && gc.teams.get_team(updated_player) != gc.teams.get_team(event.getUser().getUUID()))
 					|| !(gc.bomb instanceof InvItemBomb)
 					|| !(updated_player.equals(((InvItemBomb) gc.bomb).player))) {
 				return;

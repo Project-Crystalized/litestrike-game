@@ -1,6 +1,7 @@
 package gg.litestrike.game;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -38,7 +39,7 @@ import static net.kyori.adventure.text.Component.translatable;
 // This will be created by something else, whenever there are 6+ people online
 // and no game is currently going
 public class GameController {
-	public Teams teams = new Teams();
+	public final Teams teams;
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
 	public final MapData map;
 	public Bomb bomb;
@@ -90,8 +91,12 @@ public class GameController {
 	private record RoundResult(Team winner, RoundEndReason reason) {
 	}
 
-	public GameController(MapData map) {
+	public GameController(MapData map, Collection<Player> roster) {
 		this.map = map;
+		this.teams = new Teams(roster);
+		for (Player player : Bukkit.getOnlinePlayers()) {
+			teams.add_participant(player);
+		}
 		PlayerListener.modify_map_enabled = false;
 		Bukkit.getLogger().info("Starting game with game_id: " + game_reference + " on map " + map.map_name
 				+ " (world " + map.world.getName() + ")");
@@ -586,10 +591,7 @@ public class GameController {
 		}
 
 		// set spectators to spectator_mode every round
-		for (Player p : Bukkit.getOnlinePlayers()) {
-			if (teams.get_all_players().contains(p)) {
-				continue;
-			}
+		for (Player p : teams.get_spectators()) {
 			p.setGameMode(GameMode.SPECTATOR);
 		}
 
@@ -693,7 +695,7 @@ public class GameController {
 		List<PlayerData> sorted = playerDataManager.getSortedByScore();
 		Location[] podium = { md.podium.get_first(w), md.podium.get_second(w), md.podium.get_third(w) };
 		for (int i = 0; i < sorted.size(); i++) {
-			Player p = Bukkit.getPlayer(sorted.get(i).player);
+			Player p = Bukkit.getPlayer(sorted.get(i).uuid);
 			if (p == null) {
 				continue;
 			}

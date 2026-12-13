@@ -223,7 +223,7 @@ public class ShopListener implements Listener {
 			}
 			s.currentEquip.replace(lsitem.categ, s.previousEquip.get(lsitem.categ));
 			if (LSItem.is_underdog_sword(s.previousEquip.get(lsitem.categ).item)) {
-				inv.setItem(invSlot, LSItem.do_underdog_sword(gc.teams.get_team(p.getName())));
+				inv.setItem(invSlot, LSItem.do_underdog_sword(gc.teams.get_team(p)));
 			} else {
 				// Also made sure this is cloning as well, to prevent potential arrow over
 				// writting due to this
