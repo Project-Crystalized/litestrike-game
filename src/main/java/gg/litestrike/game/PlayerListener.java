@@ -64,7 +64,7 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onPlayerJump(PlayerJumpEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			return;
 		}
@@ -77,7 +77,7 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onPLayerQuit(PlayerQuitEvent e) {
 		e.quitMessage(text(""));
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			return;
 		}
@@ -101,7 +101,7 @@ public class PlayerListener implements Listener {
 	public void onPlayerJoin(PlayerJoinEvent event) {
 		event.joinMessage(text(""));
 		Player p = event.getPlayer();
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		MapData md = gc != null ? gc.map : Litestrike.getInstance().map_registry.active();
 
 		p.teleport(md.get_queue_spawn(md.world));
@@ -190,7 +190,7 @@ public class PlayerListener implements Listener {
 		}
 
 		if (e.getItem() != null && e.getItem().getType() == Material.POTION
-				&& Litestrike.getInstance().game_controller.round_state == GameController.RoundState.PreRound) {
+				&& Litestrike.getInstance().game_controller().round_state == GameController.RoundState.PreRound) {
 			e.setCancelled(true);
 			return;
 		}
@@ -225,7 +225,7 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onChatEvent(AsyncChatEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null || gc.round_state == RoundState.GameFinished) {
 			return;
 		}
@@ -247,7 +247,7 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onDamage(EntityDamageEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (PlayerListener.modify_map_enabled) {
 			if (e.getEntity() instanceof Player) {
 				e.setCancelled(true);
@@ -298,7 +298,7 @@ public class PlayerListener implements Listener {
 			return;
 		}
 
-		PlayerData pd = Litestrike.getInstance().game_controller.playerDataManager.get((Player) source);
+		PlayerData pd = Litestrike.getInstance().game_controller().playerDataManager.get((Player) source);
 		double health = ((Player) e.getEntity()).getHealth();
 		double absorption_damage_done = -e.getDamage(EntityDamageEvent.DamageModifier.ABSORPTION);
 		if (health - e.getFinalDamage() <= 0) {
@@ -331,7 +331,7 @@ public class PlayerListener implements Listener {
 		if (shootingEntity == null)
 			return;
 
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null)
 			return;
 		if (!(event.getEntity() instanceof SpectralArrow locatingArrow)) {
@@ -453,7 +453,7 @@ public class PlayerListener implements Listener {
 	// short regeneration. the arrow deals no damage either way
 	@EventHandler
 	public void onHealingArrowHit(ProjectileHitEvent event) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			return;
 		}
@@ -503,9 +503,9 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onBowShot(EntityShootBowEvent event) {
 		// count one shot per trigger pull (bow or crossbow) during rounds
-		if (Litestrike.getInstance().game_controller.round_state != RoundState.PreRound) {
+		if (Litestrike.getInstance().game_controller().round_state != RoundState.PreRound) {
 			if (event.getEntity() instanceof Player p) {
-				Litestrike.getInstance().game_controller.playerDataManager.get(p).bow_shots += 1;
+				Litestrike.getInstance().game_controller().playerDataManager.get(p).bow_shots += 1;
 			}
 			return;
 		}
@@ -529,7 +529,7 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void loadCrossbow(EntityLoadCrossbowEvent event) {
-		if (Litestrike.getInstance().game_controller.round_state == RoundState.PreRound) {
+		if (Litestrike.getInstance().game_controller().round_state == RoundState.PreRound) {
 			event.setCancelled(true);
 		}
 	}
@@ -538,7 +538,7 @@ public class PlayerListener implements Listener {
 class LSChatRenderer implements ChatRenderer.ViewerUnaware {
 	@Override
 	public Component render(Player source, Component sourceDisplayName, Component message) {
-		Team t = Litestrike.getInstance().game_controller.teams.get_team(source);
+		Team t = Litestrike.getInstance().game_controller().teams.get_team(source);
 		TextColor color;
 		if (t == null || t == Team.Spectator) {
 			color = Teams.SPECTATOR_GREY;

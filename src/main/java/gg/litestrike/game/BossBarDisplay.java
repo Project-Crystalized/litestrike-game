@@ -27,7 +27,7 @@ public class BossBarDisplay {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				if (Litestrike.getInstance().game_controller == null) {
+				if (Litestrike.getInstance().game_controller() == null) {
 					for (Player p : Bukkit.getOnlinePlayers()) {
 						p.hideBossBar(background_br);
 						p.hideBossBar(background);
@@ -57,7 +57,7 @@ public class BossBarDisplay {
 	}
 
 	private String renderBossBar() {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		int player_tiles = Math.max(gc.teams.get_placers().size(), gc.teams.get_breakers().size());
 
 		// String bar = "\uE200"; // green start tile
@@ -78,7 +78,7 @@ public class BossBarDisplay {
 		}
 		// bar += "\uE201"; // green end tile
 
-		List<Team> wins = Litestrike.getInstance().game_controller.round_results;
+		List<Team> wins = Litestrike.getInstance().game_controller().round_results;
 		int placer_wins_amt = 0;
 		int breaker_wins_amt = 0;
 		for (gg.litestrike.game.Team w : wins) {
@@ -173,7 +173,7 @@ public class BossBarDisplay {
 	}
 
 	private int get_current_timer() {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 
 		if (gc.bomb instanceof PlacedBomb) {
 			PlacedBomb pb = (PlacedBomb) gc.bomb;

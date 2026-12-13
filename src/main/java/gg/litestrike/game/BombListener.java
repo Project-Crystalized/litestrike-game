@@ -72,7 +72,7 @@ public class BombListener implements Listener {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller;
+				GameController gc = Litestrike.getInstance().game_controller();
 				if (gc == null) {
 					return;
 				}
@@ -181,7 +181,7 @@ public class BombListener implements Listener {
 
 	@EventHandler
 	public void onPLayerQuit(PlayerQuitEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			return;
 		}
@@ -199,7 +199,7 @@ public class BombListener implements Listener {
 
 	@EventHandler
 	public void onBlockDamage(BlockDamageEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		Material held_item = e.getPlayer().getInventory().getItemInMainHand().getType();
 		if (gc == null ||
 				gc.teams.get_team(e.getPlayer()) != Team.Breaker ||
@@ -231,7 +231,7 @@ public class BombListener implements Listener {
 
 	@EventHandler
 	public void onSwingArm(PlayerArmSwingEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		Material held_item = e.getPlayer().getInventory().getItemInMainHand().getType();
 		if (gc == null ||
 				gc.teams.get_team(e.getPlayer()) != Team.Breaker ||
@@ -311,7 +311,7 @@ public class BombListener implements Listener {
 			e.setCancelled(true);
 		}
 
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		ItemStack held_item_main = e.getPlayer().getInventory().getItemInMainHand();
 		ItemStack held_item_off = e.getPlayer().getInventory().getItemInOffHand();
 
@@ -385,7 +385,7 @@ public class BombListener implements Listener {
 
 	@EventHandler
 	public void onDrop(PlayerDropItemEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			e.setCancelled(true);
 			return;
@@ -414,7 +414,7 @@ public class BombListener implements Listener {
 
 	@EventHandler
 	public void onDeath(PlayerDeathEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			return;
 		}
@@ -433,7 +433,7 @@ public class BombListener implements Listener {
 
 	@EventHandler
 	public void onPickup(EntityPickupItemEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null) {
 			e.setCancelled(true);
 			return;

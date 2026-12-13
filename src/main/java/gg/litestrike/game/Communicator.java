@@ -68,7 +68,7 @@ public class Communicator implements Listener {
 
 	private boolean isCommunication(PlayerEvent e, ItemStack held_item) {
 		if (held_item == null || held_item.getType() != Material.PITCHER_POD
-				|| Litestrike.getInstance().game_controller == null) {
+				|| Litestrike.getInstance().game_controller() == null) {
 			return false;
 		}
 		if (e.getPlayer().hasCooldown(Material.PITCHER_POD)) {
@@ -156,7 +156,7 @@ public class Communicator implements Listener {
 	}
 
 	private void sendCommunication(Player p, String text, int color) {
-		Teams t = Litestrike.getInstance().game_controller.teams;
+		Teams t = Litestrike.getInstance().game_controller().teams;
 		List<Player> enemy_team = t.get_enemy_team_of(p);
 		List<Player> audience = new ArrayList<>();
 		for (Player player : Bukkit.getOnlinePlayers()) {
@@ -173,7 +173,7 @@ public class Communicator implements Listener {
 	}
 
 	private boolean isCooked(Player p) {
-		Teams t = Litestrike.getInstance().game_controller.teams;
+		Teams t = Litestrike.getInstance().game_controller().teams;
 		boolean someone_alive = false;
 		for (Player team_member : t.get_team_of(t.get_team(p))) {
 			if (team_member.getGameMode() == GameMode.SURVIVAL && team_member != p) {
@@ -185,7 +185,7 @@ public class Communicator implements Listener {
 	}
 
 	private boolean isCarrieing(Player p) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 
 		float remaining_team_damage = 0;
 		for (Player team_member : gc.teams.get_team_of(gc.teams.get_team(p))) {
@@ -212,7 +212,7 @@ public class Communicator implements Listener {
 	}
 
 	public static void giveRadio() {
-		for (Player p : Litestrike.getInstance().game_controller.teams.get_all_players()) {
+		for (Player p : Litestrike.getInstance().game_controller().teams.get_all_players()) {
 			ItemStack radio = new ItemStack(Material.PITCHER_POD, 1);
 			ItemMeta meta = radio.getItemMeta();
 			meta.displayName(
@@ -296,7 +296,7 @@ class PingArrow {
 			as.getEquipment().setHelmet(is);
 		});
 
-		Teams t = Litestrike.getInstance().game_controller.teams;
+		Teams t = Litestrike.getInstance().game_controller().teams;
 		for (Player player : t.get_enemy_team_of(p)) {
 			player.hideEntity(Litestrike.getInstance(), armor_stand);
 		}
@@ -308,7 +308,7 @@ class PingArrow {
 		}
 
 		// check if player of own team is nearby
-		Teams t = Litestrike.getInstance().game_controller.teams;
+		Teams t = Litestrike.getInstance().game_controller().teams;
 		Collection<Player> nearby_players = armor_stand.getLocation().getNearbyPlayers(2);
 		nearby_players.remove(p);
 		Team own_team = t.get_team(p);

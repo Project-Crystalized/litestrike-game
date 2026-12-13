@@ -27,7 +27,7 @@ public class ProtocolLibLib implements PacketListener {
 		if(event.getPacketType() == PacketType.Play.Server.ENTITY_METADATA) {
 			event.markForReEncode(true);
 			WrapperPlayServerEntityMetadata metaWrapper = new WrapperPlayServerEntityMetadata(event);
-			GameController gc = Litestrike.getInstance().game_controller;
+			GameController gc = Litestrike.getInstance().game_controller();
 			Player updated_player = get_player_by_entity_id(metaWrapper.getEntityId());
 			if (gc == null
 					|| updated_player == null) {
@@ -47,7 +47,7 @@ public class ProtocolLibLib implements PacketListener {
 		if(event.getPacketType() == PacketType.Play.Server.ENTITY_EQUIPMENT){
 			event.markForReEncode(true);
 			WrapperPlayServerEntityEquipment equipWrapper = new WrapperPlayServerEntityEquipment(event);
-			GameController gc = Litestrike.getInstance().game_controller;
+			GameController gc = Litestrike.getInstance().game_controller();
 			Player updated_player = get_player_by_entity_id(equipWrapper.getEntityId());
 			if (gc == null
 					|| updated_player == null
@@ -73,7 +73,7 @@ public class ProtocolLibLib implements PacketListener {
 		return new PacketAdapter(Litestrike.getInstance(), PacketType.Play.Server.ENTITY_METADATA) {
 			@Override
 			public void onPacketSending(PacketEvent event) {
-				GameController gc = Litestrike.getInstance().game_controller;
+				GameController gc = Litestrike.getInstance().game_controller();
 				PacketContainer packet = event.getPacket();
 				Player updated_player = get_player_by_entity_id(packet.getIntegers().read(0));
 				if (gc == null
@@ -110,7 +110,7 @@ public class ProtocolLibLib implements PacketListener {
 
 	// refreshes all the armor colors, to correct bomb carrier color
 	public static void update_armor() {
-		for (Player p : Litestrike.getInstance().game_controller.teams.get_placers()) {
+		for (Player p : Litestrike.getInstance().game_controller().teams.get_placers()) {
 			PlayerInventory inv = p.getInventory();
 			ItemStack[] items = { inv.getHelmet(), inv.getChestplate(), inv.getLeggings(), inv.getBoots() };
 			for (ItemStack i : items) {
@@ -133,7 +133,7 @@ public class ProtocolLibLib implements PacketListener {
 		return new PacketAdapter(Litestrike.getInstance(), PacketType.Play.Server.ENTITY_EQUIPMENT) {
 			@Override
 			public void onPacketSending(PacketEvent event) {
-				GameController gc = Litestrike.getInstance().game_controller;
+				GameController gc = Litestrike.getInstance().game_controller();
 				PacketContainer packet = event.getPacket();
 				Player updated_player = get_player_by_entity_id(packet.getIntegers().read(0));
 				if (gc == null

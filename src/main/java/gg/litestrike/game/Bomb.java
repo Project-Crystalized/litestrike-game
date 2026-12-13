@@ -62,7 +62,7 @@ public interface Bomb {
 
 	public static void give_bomb(Player inv) {
 		// some sanity checks
-		Bomb b = Litestrike.getInstance().game_controller.bomb;
+		Bomb b = Litestrike.getInstance().game_controller().bomb;
 		if (b instanceof InvItemBomb || b instanceof PlacedBomb) {
 			// bomb was in a invalid state
 			Bukkit.getLogger().severe("ERROR: bomb got given while already placed or in inv. Check the Bomb Logic!");
@@ -74,7 +74,7 @@ public interface Bomb {
 		if (b != null) {
 			b.remove();
 		}
-		Litestrike.getInstance().game_controller.bomb = new InvItemBomb(inv);
+		Litestrike.getInstance().game_controller().bomb = new InvItemBomb(inv);
 	}
 
 	public static String get_arrow(Player p, Location loc2) {
@@ -187,7 +187,7 @@ class PlacedBomb implements Bomb {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				if (!(Litestrike.getInstance().game_controller.bomb instanceof PlacedBomb) || is_broken || is_detonated) {
+				if (!(Litestrike.getInstance().game_controller().bomb instanceof PlacedBomb) || is_broken || is_detonated) {
 					cancel();
 					return;
 				}
@@ -216,7 +216,7 @@ class PlacedBomb implements Bomb {
 
 			@Override
 			public void run() {
-				if (!(Litestrike.getInstance().game_controller.bomb instanceof PlacedBomb) || is_broken || is_detonated) {
+				if (!(Litestrike.getInstance().game_controller().bomb instanceof PlacedBomb) || is_broken || is_detonated) {
 					cancel();
 					return;
 				}
@@ -261,7 +261,7 @@ class PlacedBomb implements Bomb {
 		}
 		block.getWorld().playSound(Sound.sound(Key.key("crystalized:effect.shard.detonation"), Sound.Source.AMBIENT, 20, 1),
 				block.getX(), block.getY(), block.getZ());
-		for (Player p : Litestrike.getInstance().game_controller.teams.get_all_players()) {
+		for (Player p : Litestrike.getInstance().game_controller().teams.get_all_players()) {
 			double distance = p.getLocation().distance(block.getLocation());
 			if (distance < 15) {
 				p.damage(1000, EXPLOSION_SOURCE);
@@ -318,11 +318,11 @@ class InvItemBomb implements Bomb {
 
 	public void place_bomb(Block bomb_block, BombModel bm, BlockFace bf) {
 		remove();
-		Litestrike.getInstance().game_controller.bomb = new PlacedBomb(bomb_block, bm, bf);
+		Litestrike.getInstance().game_controller().bomb = new PlacedBomb(bomb_block, bm, bf);
 	}
 
 	public void drop_bomb(Item item) {
 		remove();
-		Litestrike.getInstance().game_controller.bomb = new DroppedBomb(item);
+		Litestrike.getInstance().game_controller().bomb = new DroppedBomb(item);
 	}
 }

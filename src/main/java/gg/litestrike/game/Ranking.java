@@ -284,7 +284,7 @@ class PlayerRankedData {
 
 	public static List<PlayerRankedData> load_player_data() {
 		List<PlayerRankedData> player_ranks = new ArrayList<>();
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		List<UUID> player_ids = new ArrayList<>();
 		if (gc == null) {
 			// this is called at the beginning before gamecontroller is created, to make

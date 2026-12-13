@@ -45,7 +45,7 @@ public class QueueSystem implements PluginMessageListener {
 			public void run() {
 
 				// if there is already a game going on, do nothing
-				if (Litestrike.getInstance().game_controller != null) {
+				if (!Litestrike.getInstance().games.isEmpty()) {
 					return;
 				}
 
@@ -83,7 +83,7 @@ public class QueueSystem implements PluginMessageListener {
 
 	public static boolean start_game() {
 		Litestrike ls = Litestrike.getInstance();
-		if (ls.game_controller != null) {
+		if (!ls.games.isEmpty()) {
 			return false;
 		}
 
@@ -92,7 +92,7 @@ public class QueueSystem implements PluginMessageListener {
 			return false;
 		}
 
-		ls.game_controller = new GameController(ls.map_registry.active(), roster);
+		ls.games.add(new GameController(ls.map_registry.active(), roster));
 		Bukkit.getLogger().info("A GAME is starting!");
 		SoundEffects.game_start();
 

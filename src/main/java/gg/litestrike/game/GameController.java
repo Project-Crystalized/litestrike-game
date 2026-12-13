@@ -194,7 +194,7 @@ public class GameController {
 			p.kick();
 		}
 		Litestrike.getInstance().party_manager.clear_partys();
-		Litestrike.getInstance().game_controller = null;
+		Litestrike.getInstance().games.remove(this);
 		MapRegistry registry = Litestrike.getInstance().map_registry;
 		if (registry.active() == map) {
 			registry.selectNext();

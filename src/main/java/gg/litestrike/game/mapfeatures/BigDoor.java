@@ -99,7 +99,7 @@ public class BigDoor implements Listener {
 		if (e.getClickedBlock() == null || e.getClickedBlock().getType() != Material.LEVER) {
 			return;
 		}
-		if (door_open || Litestrike.getInstance().game_controller.round_state != RoundState.Running) {
+		if (door_open || Litestrike.getInstance().game_controller().round_state != RoundState.Running) {
 			return;
 		}
 		open_door();

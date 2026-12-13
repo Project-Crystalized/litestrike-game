@@ -163,7 +163,7 @@ public class LsDatabase {
 	}
 
 	public static void save_game(Team winner) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 
 		List<Ranking.RpChange> rp_changes = List.of();
 		if (Litestrike.getInstance().gameConfig.ranked) {
@@ -318,7 +318,7 @@ public class LsDatabase {
 	}
 
 	private static byte[] get_bought_items(OfflinePlayer p) {
-		Shop s = Litestrike.getInstance().game_controller.getShop(p);
+		Shop s = Litestrike.getInstance().game_controller().getShop(p);
 		ByteBuffer bb = ByteBuffer.allocate(s.shopLog.size() * 2);
 		for (LSItem lsi : s.shopLog) {
 			if (lsi == null) {

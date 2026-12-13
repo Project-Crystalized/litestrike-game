@@ -29,7 +29,7 @@ public class CargoDoor implements Listener {
 
 	@EventHandler
 	public void onInteractLever(PlayerInteractEvent e) {
-		if (Litestrike.getInstance().game_controller == null || e.getPlayer().getWorld() != world) {
+		if (Litestrike.getInstance().game_controller() == null || e.getPlayer().getWorld() != world) {
 			return;
 		}
 		if (e.getClickedBlock() != null && e.getClickedBlock().getType() == Material.LEVER) {
@@ -48,7 +48,7 @@ public class CargoDoor implements Listener {
 			@Override
 			public void run() {
 
-				GameController gc = Litestrike.getInstance().game_controller;
+				GameController gc = Litestrike.getInstance().game_controller();
 				if (gc == null || gc.round_state != RoundState.Running) {
 					cancel();
 					return;

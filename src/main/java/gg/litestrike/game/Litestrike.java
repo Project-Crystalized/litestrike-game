@@ -9,6 +9,7 @@ import com.google.common.io.ByteStreams;
 
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
@@ -23,6 +24,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.jspecify.annotations.NonNull;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -35,7 +37,7 @@ enum Team {
 public final class Litestrike extends JavaPlugin implements PluginMessageListener {
 
 	public MapRegistry map_registry;
-	public GameController game_controller;
+	public final List<GameController> games = new ArrayList<>();
 
 	public BossBarDisplay bbd;
 
@@ -140,12 +142,38 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		return getPlugin(Litestrike.class);
 	}
 
+	public GameController game_in(World world) {
+		for (GameController gc : games) {
+			if (gc.map.world == world) {
+				return gc;
+			}
+		}
+		return null;
+	}
+
+	public GameController game_of(Player player) {
+		for (GameController gc : games) {
+			if (gc.teams.is_participant(player)) {
+				return gc;
+			}
+		}
+		return null;
+	}
+
+	@Deprecated
+	public GameController game_controller() {
+		if (games.size() > 1) {
+			throw new IllegalStateException("game_controller() used with multiple games");
+		}
+		return games.isEmpty() ? null : games.get(0);
+	}
+
 	public void teleportBackUp() {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
 				try {
-					if (game_controller != null) {
+					if (!games.isEmpty()) {
 						return;
 					}
 					for (Player p : Bukkit.getOnlinePlayers()) {

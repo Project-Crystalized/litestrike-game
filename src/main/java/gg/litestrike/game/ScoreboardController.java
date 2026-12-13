@@ -34,7 +34,7 @@ public class ScoreboardController {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				if (Litestrike.getInstance().game_controller == null) {
+				if (Litestrike.getInstance().game_controller() == null) {
 					cancel();
 					return;
 				}
@@ -178,9 +178,9 @@ public class ScoreboardController {
 	}
 
 	public static void render_bomb_display() {
-		Teams t = Litestrike.getInstance().game_controller.teams;
+		Teams t = Litestrike.getInstance().game_controller().teams;
 		FloodgateApi floodgateapi = FloodgateApi.getInstance();
-		Bomb b = Litestrike.getInstance().game_controller.bomb;
+		Bomb b = Litestrike.getInstance().game_controller().bomb;
 		for (Player p : Bukkit.getOnlinePlayers()) {
 			Team bomb_loc = p.getScoreboard().getTeam("bomb_loc");
 			gg.litestrike.game.Team players_team = t.get_team(p);
@@ -220,7 +220,7 @@ public class ScoreboardController {
 	}
 
 	public static void set_win_display() {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		Component placer_text = text(render_win_display(gc.placer_wins_amt));
 		Component breaker_text = text(render_win_display(gc.breaker_wins_amt));
 		for (Player p : Bukkit.getServer().getOnlinePlayers()) {
@@ -363,7 +363,7 @@ class BedrockScoreboard {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller;
+				GameController gc = Litestrike.getInstance().game_controller();
 				if (gc == null) {
 					cancel();
 					return;

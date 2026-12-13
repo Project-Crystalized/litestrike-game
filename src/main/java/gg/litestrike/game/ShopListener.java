@@ -29,7 +29,7 @@ public class ShopListener implements Listener {
 		if (event.getAction() == RIGHT_CLICK_AIR || event.getAction() == RIGHT_CLICK_BLOCK) {
 			Player p = event.getPlayer();
 			if (p.getInventory().getItemInMainHand().getType() == Material.EMERALD) {
-				Shop s = Litestrike.getInstance().game_controller.getShop(p);
+				Shop s = Litestrike.getInstance().game_controller().getShop(p);
 				s.open_shop();
 			}
 		}
@@ -37,7 +37,7 @@ public class ShopListener implements Listener {
 
 	@EventHandler
 	public void buyItem(InventoryClickEvent event) {
-		GameController gc = Litestrike.getInstance().game_controller;
+		GameController gc = Litestrike.getInstance().game_controller();
 		if (gc == null || gc.round_state != GameController.RoundState.PreRound) {
 			return;
 		}
@@ -63,7 +63,7 @@ public class ShopListener implements Listener {
 	@EventHandler
 	public void onItemPickup(EntityPickupItemEvent e) {
 		if (e.getEntity() instanceof Player p) {
-			GameController gc = Litestrike.getInstance().game_controller;
+			GameController gc = Litestrike.getInstance().game_controller();
 			if (gc == null) {
 				return;
 			}
@@ -183,8 +183,8 @@ public class ShopListener implements Listener {
 	}
 
 	public static void undoBuy(ItemStack item, Player p, int slot) {
-		Shop s = Litestrike.getInstance().game_controller.getShop(p);
-		GameController gc = Litestrike.getInstance().game_controller;
+		Shop s = Litestrike.getInstance().game_controller().getShop(p);
+		GameController gc = Litestrike.getInstance().game_controller();
 		LSItem lsitem = null;
 
 		for (LSItem lsi : LSItem.shopItems) {

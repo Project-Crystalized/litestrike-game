@@ -36,7 +36,7 @@ class TabListController {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller;
+				GameController gc = Litestrike.getInstance().game_controller();
 				if (gc == null) {
 					cancel();
 					return;
