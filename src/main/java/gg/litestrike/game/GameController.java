@@ -135,6 +135,9 @@ public class GameController {
 			@Override
 			public void run() {
 				bombListener.tick();
+				if (bomb instanceof PlacedBomb pb) {
+					pb.tick();
+				}
 				communicator.tick();
 				bbd.tick();
 				if (update_game_state()) {
