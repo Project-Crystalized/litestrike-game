@@ -21,8 +21,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import io.papermc.paper.entity.LookAnchor;
@@ -297,19 +295,10 @@ public class GameController {
 
 		// remove the border
 		map.lowerBorder(map.world);
-		Litestrike.getInstance().sendPluginMessage("crystalized:essentials", "BreezeDagger_DisableRecharging:true");
 
 		for (Player p : teams.get_all_players()) {
 			Shop.removeShop(this, p);
 			PlayerInventory inv = p.getInventory();
-			for (int i = 0; i < inv.getSize(); i++) {
-				if (LSItem.isBreezeDagger(inv.getItem(i))) {
-					ItemMeta meta = inv.getItem(i).getItemMeta();
-					PersistentDataContainer cont = meta.getPersistentDataContainer();
-					cont.set(LSItem.BREEZE_DAGGER_STATE_KEY, PersistentDataType.INTEGER, 2);
-					inv.getItem(i).setItemMeta(meta);
-				}
-			}
 
 			// achievement shit, check if we can allow ls_onlyweapon achievement progress
 			// for this round
@@ -372,8 +361,6 @@ public class GameController {
 			alive_msg = alive_msg.append(text("\n-----------------------------").color(NamedTextColor.GOLD));
 			Audience.audience(teams.get_participants()).sendMessage(alive_msg);
 		}
-
-		Litestrike.getInstance().sendPluginMessage("crystalized:essentials", "BreezeDagger_DisableRecharging:false");
 
 		// achievement shit, ls_lastalive achievement
 		try {

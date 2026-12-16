@@ -3,7 +3,6 @@ package gg.litestrike.game;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -43,7 +42,6 @@ public class DebugCommands {
 				.then(buildMaps())
 				.then(adminCommand(buildMapdata()))
 				.then(adminCommand(buildForceStart()))
-				.then(adminCommand(buildPlayerInfo()))
 				.then(adminCommand(buildKillsound()))
 				.then(adminCommand(buildSetMap()))
 				.then(adminCommand(buildMap()))
@@ -69,14 +67,6 @@ public class DebugCommands {
 	public LiteralArgumentBuilder<CommandSourceStack> buildForceStart() {
 		return Commands.literal("force_start")
 				.executes(this::run_force_start);
-	}
-
-	public LiteralArgumentBuilder<CommandSourceStack> buildPlayerInfo() {
-		return Commands.literal("player_info")
-				.then(Commands.argument("player", StringArgumentType.word())
-						.suggests((context, builder) -> suggestMatching(builder,
-								Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()))
-								.executes(this::run_player_info));
 	}
 
 	public LiteralArgumentBuilder<CommandSourceStack> buildKillsound() {
@@ -263,29 +253,6 @@ public class DebugCommands {
 		}
 		commandSender.sendMessage(reply);
 		return Command.SINGLE_SUCCESS;
-	}
-
-	private int run_player_info(CommandContext<CommandSourceStack> context) {
-		CommandSender commandSender = context.getSource().getSender();
-
-		String party_info = Litestrike.getInstance().party_manager.print_partys();
-		Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(Component.text(party_info));
-		try {
-			Player p = Bukkit.getPlayer(context.getArgument("player", String.class));
-			GameController gc = p != null ? Litestrike.getInstance().game_of(p) : null;
-			if (gc == null) {
-				commandSender.sendMessage("Error, can only get player_data if a game is currently running.");
-				return Command.SINGLE_SUCCESS;
-			}
-			PlayerData pd = gc.playerDataManager.get(p);
-
-			commandSender.sendMessage(pd.toString());
-		} catch (Exception e) {
-			Bukkit.getLogger().log(Level.SEVERE, "Error running the /player_info command\n" + e);
-			commandSender.sendMessage("Error running /player_info, see console. Usage: /player_info <player_name>");
-		}
-		return Command.SINGLE_SUCCESS;
-
 	}
 
 	private int run_killsound(CommandContext<CommandSourceStack> context) {

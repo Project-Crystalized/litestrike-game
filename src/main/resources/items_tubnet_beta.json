@@ -27,7 +27,7 @@
 		{ "name": "underdog_sword", "price": null, "slot": null },
 		{ "name": "stone_pickaxe", "price": null, "slot": null },
 		{ "name": "crossbow", "price": null, "slot": null },
-		{ "name": "breeze_dagger", "price": null, "slot": null },
+		{ "name": "dummy_item", "price": null, "slot": null },
 		{ "name": "precise_crossbow", "price": null, "slot": null },
 		{ "name": "spectral_arrow", "price": null, "slot": null },
 		{ "name": "broadsword", "price": 1000, "slot": 0 },

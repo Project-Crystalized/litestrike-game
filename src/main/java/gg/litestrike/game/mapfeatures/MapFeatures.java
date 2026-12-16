@@ -18,7 +18,7 @@ import gg.litestrike.game.Litestrike;
 public class MapFeatures implements Listener {
 	public final World world;
 
-	private static final FallProtectionTracker fall_protection = new FallProtectionTracker();
+	private final FallProtectionTracker fall_protection = new FallProtectionTracker();
 	private boolean fall_protection_cleanup_started = false;
 
 	protected Material launch_pad_block;
@@ -130,6 +130,9 @@ public class MapFeatures implements Listener {
 		if (e.getCause() != DamageCause.FALL || !(e.getEntity() instanceof Player p)) {
 			return;
 		}
+		if (p.getWorld() != world) {
+			return;
+		}
 		if (fall_protection.consume(p.getUniqueId(), Bukkit.getCurrentTick())) {
 			e.setCancelled(true);
 		}
@@ -145,7 +148,7 @@ public class MapFeatures implements Listener {
 		}
 	}
 
-	public static void fall_protect_player(Player p, int time) {
+	public void fall_protect_player(Player p, int time) {
 		fall_protection.protect(p.getUniqueId(), Bukkit.getCurrentTick(), time);
 	}
 }

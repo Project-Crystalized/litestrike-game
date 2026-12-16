@@ -49,9 +49,9 @@ class LaunchPadListener implements Listener {
 			p.playSound(Sound.sound(Key.key("crystalized:effect.hazard_positive"), Sound.Source.AMBIENT, 1f, 1f));
 			p.setVelocity(p.getLocation().getDirection().multiply(2));
 			if (p.getPing() > 180) {
-				MapFeatures.fall_protect_player(p, Litestrike.getInstance().gameConfig.launchPadHighPingProtection);
+				features.fall_protect_player(p, Litestrike.getInstance().gameConfig.launchPadHighPingProtection);
 			} else {
-				MapFeatures.fall_protect_player(p, Litestrike.getInstance().gameConfig.launchPadProtection);
+				features.fall_protect_player(p, Litestrike.getInstance().gameConfig.launchPadProtection);
 			}
 		} else {
 			locked.remove(p.getUniqueId());
@@ -78,7 +78,7 @@ class LeviPadListener implements Listener {
 		if (block_under.getType() == features.levi_pad_block && !(p.hasPotionEffect(PotionEffectType.LEVITATION))) {
 			p.playSound(Sound.sound(Key.key("crystalized:effect.hazard_positive"), Sound.Source.AMBIENT, 1f, 1f));
 			p.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, (55), 2));
-			MapFeatures.fall_protect_player(p, Litestrike.getInstance().gameConfig.leviPadProtection);
+			features.fall_protect_player(p, Litestrike.getInstance().gameConfig.leviPadProtection);
 		}
 	}
 }
@@ -111,7 +111,7 @@ class AutoJumpPadListener implements Listener {
 		}
 		p.setVelocity(p.getVelocity().add(new Vector(0, 1.32, 0)));
 		p.playSound(Sound.sound(Key.key("crystalized:effect.hazard_positive"), Sound.Source.AMBIENT, 1f, 1f));
-		MapFeatures.fall_protect_player(p, Litestrike.getInstance().gameConfig.autoJumpPadProtection);
+		features.fall_protect_player(p, Litestrike.getInstance().gameConfig.autoJumpPadProtection);
 	}
 }
 
@@ -134,7 +134,7 @@ class JumpPadListener implements Listener {
 		if (block_under.getType() == features.jump_pad_block && !(p.hasPotionEffect(PotionEffectType.JUMP_BOOST))) {
 			p.playSound(Sound.sound(Key.key("crystalized:effect.hazard_positive"), Sound.Source.AMBIENT, 1f, 1f));
 			p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, (20), 7));
-			MapFeatures.fall_protect_player(p, Litestrike.getInstance().gameConfig.jumpPadProtection);
+			features.fall_protect_player(p, Litestrike.getInstance().gameConfig.jumpPadProtection);
 		}
 	}
 }

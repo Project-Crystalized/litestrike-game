@@ -242,7 +242,7 @@ public class LsDatabase {
 
 	private static void send_spectator_summary(GameController gc, Team winner, List<Component> rp_lines) {
 		List<Player> spectators = new ArrayList<>();
-		for (Player p : Bukkit.getOnlinePlayers()) {
+		for (Player p : gc.teams.get_participants()) {
 			if (!gc.teams.is_playing(p)) {
 				spectators.add(p);
 			}

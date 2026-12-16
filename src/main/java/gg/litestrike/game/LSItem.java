@@ -58,7 +58,6 @@ public class LSItem {
 	// the heal burst of a healing arrow: radius of the area it heals
 	public static final double HEALING_ARROW_RADIUS = 1.0;
 
-	public static final NamespacedKey BREEZE_DAGGER_STATE_KEY = new NamespacedKey("crystalized", "breeze_dagger_state");
 	public static final NamespacedKey LOCATING_ARROW_KEY = new NamespacedKey("crystalized", "locating_arrow");
 
 	public static List<LSItem> shopItems = createItems();
@@ -503,13 +502,8 @@ public class LSItem {
 		// 1));
 
 		builders.add(Builder.of(STONE_SWORD)
-				.key("breeze_dagger")
-				.model("breeze_dagger")
-				.name("crystalized.sword.wind.name", "Breeze Dagger")
-				.description("crystalized.sword.wind.desc")
-				.persistentData(BREEZE_DAGGER_STATE_KEY, 0)
-				.bedrockTexture("textures/crystalized/item/breeze_dagger")
-				.category(ItemCategory.Melee).modelData(2));
+				.key("dummy_item")
+				.category(ItemCategory.Melee));
 
 		builders.add(Builder.of(CROSSBOW)
 				.key("precise_crossbow")
@@ -858,13 +852,6 @@ public class LSItem {
 			return false;
 		}
 		return item.getItemMeta().getItemModel().equals(new NamespacedKey("crystalized", "underdog_sword"));
-	}
-
-	public static boolean isBreezeDagger(ItemStack item) {
-		if (item == null || !item.hasItemMeta() || !item.getItemMeta().hasItemModel()) {
-			return false;
-		}
-		return item.getItemMeta().getItemModel().equals(new NamespacedKey("crystalized", "breeze_dagger"));
 	}
 
 	public static ItemCategory getItemCategory(ItemStack i) {
