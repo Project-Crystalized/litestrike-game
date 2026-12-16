@@ -110,7 +110,7 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		this.getServer().getMessenger().registerIncomingPluginChannel(this, "crystalized:litestrike", this);
 		this.getServer().getMessenger().registerOutgoingPluginChannel(this, "crystalized:main");
 		this.getServer().getMessenger().registerIncomingPluginChannel(this, "crystalized:main", party_manager);
-		this.getServer().getMessenger().registerIncomingPluginChannel(this, "crystalized:main", new QueueSystem());
+		new QueueSystem();
 		this.getServer().getMessenger().registerIncomingPluginChannel(this, "crystalized:main", this);
 		this.getServer().getMessenger().registerOutgoingPluginChannel(this, "crystalized:essentials");
 
@@ -153,26 +153,17 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		return null;
 	}
 
-	@Deprecated
-	public GameController game_controller() {
-		if (games.size() > 1) {
-			throw new IllegalStateException("game_controller() used with multiple games");
-		}
-		return games.isEmpty() ? null : games.get(0);
-	}
-
 	public void teleportBackUp() {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
 				try {
-					if (!games.isEmpty()) {
-						return;
-					}
 					for (Player p : Bukkit.getOnlinePlayers()) {
-						if (p.getY() < -64) {
-							MapData md = map_registry.active();
-							p.teleport(md.get_queue_spawn(md.world));
+						if (p.getY() < -64 && game_of(p) == null) {
+							MapData md = map_registry.find_free_map();
+							if (md != null) {
+								p.teleport(md.get_queue_spawn(md.world));
+							}
 						}
 					}
 				} catch (Exception e) {

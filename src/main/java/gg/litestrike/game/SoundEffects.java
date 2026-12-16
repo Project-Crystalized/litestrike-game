@@ -1,6 +1,5 @@
 package gg.litestrike.game;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -114,11 +113,9 @@ public class SoundEffects {
 		}.runTaskLater(Litestrike.getInstance(), 2);
 	}
 
-	public static void countdown_beep() {
-		Bukkit.getServer()
-				.playSound(Sound.sound(Key.key("block.note_block.bit"), AMBIENT, 1f, 1.681793f));
-		Bukkit.getServer()
-				.playSound(Sound.sound(Key.key("block.note_block.bass"), AMBIENT, 1f, 0.594604f));
+	public static void countdown_beep(Audience a) {
+		a.playSound(Sound.sound(Key.key("block.note_block.bit"), AMBIENT, 1f, 1.681793f));
+		a.playSound(Sound.sound(Key.key("block.note_block.bass"), AMBIENT, 1f, 0.594604f));
 	}
 
 	public static void round_time_warning(Audience a, int secondsLeft) {

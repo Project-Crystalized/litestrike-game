@@ -91,6 +91,21 @@ public class PartyManager implements PluginMessageListener {
 		partys.clear();
 	}
 
+	public void remove_players(Collection<Player> players) {
+		List<String> names = new ArrayList<>();
+		for (Player p : players) {
+			names.add(p.getName());
+		}
+		partys.removeIf(party -> {
+			for (String name : party) {
+				if (names.contains(name)) {
+					return true;
+				}
+			}
+			return false;
+		});
+	}
+
 	public List<String> get_party_of(String name) {
 		for (List<String> party : partys) {
 			if (party.contains(name)) {

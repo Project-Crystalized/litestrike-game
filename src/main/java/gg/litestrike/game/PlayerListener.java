@@ -3,7 +3,6 @@ package gg.litestrike.game;
 import gg.crystalized.lobby.App;
 
 import gg.crystalized.lobby.Ranks;
-import io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent;
 import io.papermc.paper.event.entity.EntityLoadCrossbowEvent;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -52,13 +51,6 @@ import java.util.List;
 public class PlayerListener implements Listener {
 
 	@EventHandler
-	public void onPlayerLogin(PlayerConnectionValidateLoginEvent event) {
-		if (Bukkit.getOnlinePlayers().size() > Litestrike.getInstance().gameConfig.playerCap) {
-			event.kickMessage(text("The server is full.\n"));
-		}
-	}
-
-	@EventHandler
 	public void onPlayerJump(PlayerJumpEvent e) {
 		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
 		if (gc == null) {
@@ -98,10 +90,16 @@ public class PlayerListener implements Listener {
 		event.joinMessage(text(""));
 		Player p = event.getPlayer();
 		GameController gc = Litestrike.getInstance().game_of(p);
-		if (gc == null && Litestrike.getInstance().games.size() == 1) {
-			gc = Litestrike.getInstance().games.get(0);
+		MapData md;
+		if (gc != null) {
+			md = gc.map;
+		} else {
+			md = Litestrike.getInstance().map_registry.find_free_map();
+			if (md == null) {
+				p.kick(text("All maps are currently in use, try again later.\n"));
+				return;
+			}
 		}
-		MapData md = gc != null ? gc.map : Litestrike.getInstance().map_registry.active();
 
 		p.teleport(md.get_queue_spawn(md.world));
 		p.getInventory().clear();
@@ -228,7 +226,17 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onChatEvent(AsyncChatEvent e) {
 		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
-		if (gc == null || gc.round_state == RoundState.GameFinished) {
+		if (gc == null) {
+			// waiting players only chat with other waiting players
+			e.viewers().removeIf(v -> v instanceof Player viewer
+					&& Litestrike.getInstance().game_of(viewer) != null);
+			return;
+		}
+
+		// game chat stays within this game's participants
+		e.viewers().removeIf(v -> v instanceof Player viewer
+				&& !gc.teams.is_participant(viewer));
+		if (gc.round_state == RoundState.GameFinished) {
 			return;
 		}
 

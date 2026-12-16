@@ -149,7 +149,7 @@ public class DebugCommands {
 	private int run_force_start(CommandContext<CommandSourceStack> context) {
 		if (!QueueSystem.start_game()) {
 			context.getSource().getSender().sendMessage(
-					"Cannot start: a game is already running or nobody is online.");
+					"Cannot start: no waiting players or no free map.");
 			return 0;
 		}
 		Bukkit.getServer().sendMessage(Component.text("Force starting the GAME!!!"));
