@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import gg.crystalized.lobby.*;
@@ -43,6 +45,8 @@ public class GameController {
 	public final BombListener bombListener;
 	public final BossBarDisplay bbd;
 	public final Communicator communicator;
+	public final TabListController tabList;
+	public final Map<UUID, BedrockScoreboard> bedrockScoreboards = new HashMap<>();
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
 	public final MapData map;
 	public Bomb bomb;
@@ -61,6 +65,7 @@ public class GameController {
 	// determined its reset to 0 and counts until (5 * 20) for the postround time.
 	// then the next round starts and it counts from 0 again
 	public int phase_timer = 0;
+	private int game_ticks = 0;
 	private boolean round_start_sound_played = false;
 
 	// the game_reference is printed in chat so that we can later search for the
@@ -112,11 +117,11 @@ public class GameController {
 		}
 		//could be in team constructor as well, but then it will need to be duplicated for manual and non manual teams
 		teams.updateTeamPDC();
+		this.tabList = new TabListController(this);
 
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				new TabListController(GameController.this);
 				for (Player player : teams.get_all_players()) {
 					Shop s = new Shop(GameController.this, player);
 					s.resetEquip();
@@ -134,12 +139,21 @@ public class GameController {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
+				game_ticks++;
 				bombListener.tick();
 				if (bomb instanceof PlacedBomb pb) {
 					pb.tick();
 				}
 				communicator.tick();
 				bbd.tick();
+				if (game_ticks % 6 == 0) {
+					ScoreboardController.render_bomb_display(GameController.this);
+				}
+				if (game_ticks % 20 == 0) {
+					tabList.tick();
+					ScoreboardController.tick_bedrock_scoreboards(GameController.this);
+					playerDataManager.tick();
+				}
 				if (update_game_state()) {
 					cancel();
 				}
@@ -210,6 +224,7 @@ public class GameController {
 		bombListener.cleanup();
 		bbd.cleanup();
 		communicator.cleanup();
+		bedrockScoreboards.clear();
 		MapRegistry registry = Litestrike.getInstance().map_registry;
 		if (registry.active() == map) {
 			registry.selectNext();

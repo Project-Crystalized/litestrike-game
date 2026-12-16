@@ -30,6 +30,12 @@ public class PlayerDataManager {
 		return dataMap.values();
 	}
 
+	public void tick() {
+		for (PlayerData pd : dataMap.values()) {
+			pd.ldt.tick();
+		}
+	}
+
 	// returns player data sorted by score, highest score first
 	public List<PlayerData> getSortedByScore() {
 		return dataMap.values().stream()

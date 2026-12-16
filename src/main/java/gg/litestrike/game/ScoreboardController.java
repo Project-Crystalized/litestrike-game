@@ -9,7 +9,6 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.bukkit.scoreboard.Team.Option;
 import org.bukkit.scoreboard.Team.OptionStatus;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.List;
 
@@ -30,17 +29,7 @@ public class ScoreboardController {
 		for (Player p : gc.teams.get_participants()) {
 			give_player_scoreboard(p, gc);
 		}
-
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				if (!Litestrike.getInstance().games.contains(gc)) {
-					cancel();
-					return;
-				}
-				render_bomb_display(gc);
-			}
-		}.runTaskTimer(Litestrike.getInstance(), 5, 6);
+		render_bomb_display(gc);
 	}
 
 	public static void give_player_scoreboard(Player p, GameController gc) {
@@ -81,7 +70,7 @@ public class ScoreboardController {
 
 		// Bedrock scoreboard
 		if (floodgateapi.isFloodgatePlayer(p.getUniqueId())) {
-			new BedrockScoreboard(p, players_team, teams, game_id, gc);
+			gc.bedrockScoreboards.put(p.getUniqueId(), new BedrockScoreboard(p, players_team, teams, game_id, gc));
 			return;
 		}
 
@@ -177,6 +166,12 @@ public class ScoreboardController {
 
 		p.setScoreboard(sb);
 
+	}
+
+	public static void tick_bedrock_scoreboards(GameController gc) {
+		for (BedrockScoreboard bsb : gc.bedrockScoreboards.values()) {
+			bsb.tick();
+		}
 	}
 
 	public static void render_bomb_display(GameController gc) {
@@ -281,7 +276,15 @@ public class ScoreboardController {
 }
 
 class BedrockScoreboard {
+	private final Player p;
+	private final gg.litestrike.game.Team t;
+	private final Objective obj;
+	private final GameController game;
+
 	public BedrockScoreboard(Player p, gg.litestrike.game.Team t, Teams teams, int game_id, GameController game) {
+		this.p = p;
+		this.t = t;
+		this.game = game;
 		Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
 
 		Component title = text("LITESTRIKE").color(NamedTextColor.GREEN).decoration(TextDecoration.BOLD, true)
@@ -289,7 +292,7 @@ class BedrockScoreboard {
 		if (Litestrike.getInstance().gameConfig.ranked) {
 			title = title.append(text(" RANKED").color(TextColor.color(0xfbc522)).decoration(TextDecoration.BOLD, true));
 		}
-		Objective obj = sb.registerNewObjective("main", Criteria.DUMMY, title);
+		obj = sb.registerNewObjective("main", Criteria.DUMMY, title);
 		obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 		obj.numberFormat(NumberFormat.blank());
 
@@ -359,50 +362,41 @@ class BedrockScoreboard {
 			breakers.addPlayer(player);
 		}
 
-		// Couldn't get it to work in the individual methods for updating the
-		// scoreboard, so BukkitRunnable instead
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				if (!Litestrike.getInstance().games.contains(game)) {
-					cancel();
-					return;
-				}
+	}
 
-				List<gg.litestrike.game.Team> wins = game.round_results;
-				int placer_wins_amt = 0;
-				int breaker_wins_amt = 0;
-				for (gg.litestrike.game.Team w : wins) {
-					if (w == gg.litestrike.game.Team.Placer) {
-						placer_wins_amt += 1;
-					} else {
-						breaker_wins_amt += 1;
-					}
-				}
-
-				PlayerData pd = game.playerDataManager.get(p);
-				obj.getScore("9").customName(Component.translatable("crystalized.game.generic.money")
-						.append(text(": "))
-						.append(text(pd.getMoney()).color(TextColor.color(0x0ab1c4)))
-						.append(text("\uE104")));
-
-				if (t == null) {
-					obj.getScore("6").customName(
-							text("  ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
-					obj.getScore("5")
-							.customName(text("  ").append(text(ScoreboardController.render_win_display(breaker_wins_amt))));
-				} else if (t == gg.litestrike.game.Team.Breaker) {
-					obj.getScore("6").customName(
-							text("  ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
-					obj.getScore("5")
-							.customName(text("\uE109 ").append(text(ScoreboardController.render_win_display(breaker_wins_amt))));
-				} else {
-					obj.getScore("6").customName(
-							text("\uE109 ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
-					obj.getScore("5")
-							.customName(text("  ").append(text(ScoreboardController.render_win_display(breaker_wins_amt))));
-				}
+	public void tick() {
+		List<gg.litestrike.game.Team> wins = game.round_results;
+		int placer_wins_amt = 0;
+		int breaker_wins_amt = 0;
+		for (gg.litestrike.game.Team w : wins) {
+			if (w == gg.litestrike.game.Team.Placer) {
+				placer_wins_amt += 1;
+			} else {
+				breaker_wins_amt += 1;
 			}
-		}.runTaskTimer(Litestrike.getInstance(), 0, 20);
+		}
+
+		PlayerData pd = game.playerDataManager.get(p);
+		obj.getScore("9").customName(Component.translatable("crystalized.game.generic.money")
+				.append(text(": "))
+				.append(text(pd.getMoney()).color(TextColor.color(0x0ab1c4)))
+				.append(text("\uE104")));
+
+		if (t == null) {
+			obj.getScore("6").customName(
+					text("  ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
+			obj.getScore("5")
+					.customName(text("  ").append(text(ScoreboardController.render_win_display(breaker_wins_amt))));
+		} else if (t == gg.litestrike.game.Team.Breaker) {
+			obj.getScore("6").customName(
+					text("  ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
+			obj.getScore("5")
+					.customName(text("\uE109 ").append(text(ScoreboardController.render_win_display(breaker_wins_amt))));
+		} else {
+			obj.getScore("6").customName(
+					text("\uE109 ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
+			obj.getScore("5")
+					.customName(text("  ").append(text(ScoreboardController.render_win_display(breaker_wins_amt))));
+		}
 	}
 }

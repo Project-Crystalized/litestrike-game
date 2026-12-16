@@ -4,7 +4,6 @@ import gg.crystalized.lobby.Ranks;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -35,27 +34,18 @@ class TabListController {
 
 	public TabListController(GameController game) {
 		this.game = game;
+	}
 
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				if (!Litestrike.getInstance().games.contains(game)) {
-					cancel();
-					return;
-				}
+	public void tick() {
+		Map<Team, List<Component>> rowsByTeam = getPlayerStatRows(game);
+		for (Player p : game.teams.get_participants()) {
+			p.sendPlayerListFooter(getPlayerListFooter(game.teams.get_team(p), rowsByTeam));
+			p.sendPlayerListHeader(TAB_HEADER);
 
-				Map<Team, List<Component>> rowsByTeam = getPlayerStatRows(game);
-				for (Player p : game.teams.get_participants()) {
-					p.sendPlayerListFooter(getPlayerListFooter(game.teams.get_team(p), rowsByTeam));
-					p.sendPlayerListHeader(TAB_HEADER);
-
-					for (Player entry : game.teams.get_participants()) {
-						p.unlistPlayer(entry);
-					}
-				}
-
+			for (Player entry : game.teams.get_participants()) {
+				p.unlistPlayer(entry);
 			}
-		}.runTaskTimer(Litestrike.getInstance(), 1, 20);
+		}
 	}
 
 	private static Map<Team, List<Component>> getPlayerStatRows(GameController gc) {

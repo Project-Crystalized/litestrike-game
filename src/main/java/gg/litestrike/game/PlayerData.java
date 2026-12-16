@@ -8,7 +8,6 @@ import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -119,16 +118,11 @@ class LastDamagerTracker {
 	private int counter = 0;
 	private Player player;
 
-	public LastDamagerTracker() {
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				counter--;
-				if (player != null && counter == 1) {
-					player = null;
-				}
-			}
-		}.runTaskTimerAsynchronously(Litestrike.getInstance(), 10, 20);
+	public void tick() {
+		counter--;
+		if (player != null && counter == 1) {
+			player = null;
+		}
 	}
 
 	public Player get_last_damager() {
