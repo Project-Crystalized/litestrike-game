@@ -106,9 +106,6 @@ public class GameController {
 		this.bombListener = new BombListener(this);
 		this.bbd = new BossBarDisplay(this);
 		this.communicator = new Communicator(this);
-		for (Player player : Bukkit.getOnlinePlayers()) {
-			teams.add_participant(player);
-		}
 		PlayerListener.modify_map_enabled = false;
 		Bukkit.getLogger().info("Starting game with game_id: " + game_reference + " on map " + map.map_name
 				+ " (world " + map.world.getName() + ")");
@@ -181,7 +178,7 @@ public class GameController {
 				int sound_tick = Math.max(1,
 						Litestrike.getInstance().gameConfig.preRoundTime - SoundEffects.ROUND_START_SOUND_LEAD_TICKS);
 				if (!round_start_sound_played && phase_timer >= sound_tick) {
-					SoundEffects.round_start();
+					SoundEffects.round_start(Audience.audience(teams.get_participants()));
 					round_start_sound_played = true;
 				}
 				if (phase_timer == Litestrike.getInstance().gameConfig.preRoundTime) {
@@ -216,10 +213,9 @@ public class GameController {
 	}
 
 	private void end_game() {
-		for (Player p : Bukkit.getOnlinePlayers()) {
+		for (Player p : teams.get_participants()) {
 			p.kick();
 		}
-		Litestrike.getInstance().party_manager.clear_partys();
 		Litestrike.getInstance().games.remove(this);
 		bombListener.cleanup();
 		bbd.cleanup();
@@ -248,9 +244,9 @@ public class GameController {
 		} else {
 			return;
 		}
-		Audience.audience(Bukkit.getOnlinePlayers())
-				.sendMessage(text(secondsLeft + " seconds left in the round!").color(Litestrike.YELLOW));
-		SoundEffects.round_time_warning(secondsLeft);
+		Audience audience = Audience.audience(teams.get_participants());
+		audience.sendMessage(text(secondsLeft + " seconds left in the round!").color(Litestrike.YELLOW));
+		SoundEffects.round_time_warning(audience, secondsLeft);
 	}
 
 	// this checks if the podium should start
@@ -353,13 +349,12 @@ public class GameController {
 			winner_component = Litestrike.BREAKER_TEXT;
 			Bukkit.getLogger().info("The Breaker Team won round " + round_number);
 		}
-		Audience.audience(Bukkit.getOnlinePlayers())
-				.sendMessage(text("\nᴛʜᴇ ").color(Litestrike.YELLOW).append(winner_component)
-						.append(text(" ᴛᴇᴀᴍ ᴡᴏɴ ʀᴏᴜɴᴅ ").color(Litestrike.YELLOW)).append(text(round_number))
-						.append(text("!\n").color(Litestrike.YELLOW)));
-		Audience.audience(Bukkit.getOnlinePlayers())
-				.sendMessage(text("Round ended: ").color(NamedTextColor.GRAY)
-						.append(text(reason.description()).color(Litestrike.YELLOW)));
+		Audience audience = Audience.audience(teams.get_participants());
+		audience.sendMessage(text("\nᴛʜᴇ ").color(Litestrike.YELLOW).append(winner_component)
+				.append(text(" ᴛᴇᴀᴍ ᴡᴏɴ ʀᴏᴜɴᴅ ").color(Litestrike.YELLOW)).append(text(round_number))
+				.append(text("!\n").color(Litestrike.YELLOW)));
+		audience.sendMessage(text("Round ended: ").color(NamedTextColor.GRAY)
+				.append(text(reason.description()).color(Litestrike.YELLOW)));
 		Bukkit.getLogger().info("Round " + round_number + " ended: " + reason.description());
 
 		// chat section listing everyone still alive at the end of the round with their health
@@ -375,7 +370,7 @@ public class GameController {
 						.append(text("%.2f".formatted(p.getHealth())).color(NamedTextColor.WHITE));
 			}
 			alive_msg = alive_msg.append(text("\n-----------------------------").color(NamedTextColor.GOLD));
-			Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(alive_msg);
+			Audience.audience(teams.get_participants()).sendMessage(alive_msg);
 		}
 
 		Litestrike.getInstance().sendPluginMessage("crystalized:essentials", "BreezeDagger_DisableRecharging:false");
@@ -472,7 +467,7 @@ public class GameController {
 		}.runTaskAsynchronously(Litestrike.getInstance());
 
 		try {
-			for (Player p : Bukkit.getOnlinePlayers()) {
+			for (Player p : teams.get_participants()) {
 				InventoryManager.giveLobbyItems(p);
 				p.getInventory().setItem(App.BackToHub.slot, App.BackToHub.build());
 				p.getInventory().setItem(App.Requeue.slot, App.Requeue.build());
@@ -513,7 +508,7 @@ public class GameController {
 				ByteArrayDataOutput out = ByteStreams.newDataOutput();
 				out.writeUTF("Connect");
 				out.writeUTF("lobby");
-				for (Player p : Bukkit.getOnlinePlayers()) {
+				for (Player p : teams.get_participants()) {
 					p.sendPluginMessage(Litestrike.getInstance(), "crystalized:main", out.toByteArray());
 				}
 			}
@@ -523,7 +518,7 @@ public class GameController {
 	private void show_announcement(String title_key, String subtitle_key) {
 		Component subtitle = subtitle_key == null ? Component.empty()
 				: translatable(subtitle_key).color(NamedTextColor.WHITE);
-		Audience.audience(Bukkit.getOnlinePlayers()).showTitle(Title.title(
+		Audience.audience(teams.get_participants()).showTitle(Title.title(
 				translatable(title_key).color(Litestrike.YELLOW).decoration(TextDecoration.BOLD, true),
 				subtitle));
 	}
@@ -556,7 +551,7 @@ public class GameController {
 		}
 
 		if (is_switching_sides && !is_tie_breaker) {
-			Audience.audience(Bukkit.getOnlinePlayers())
+			Audience.audience(teams.get_participants())
 					.sendMessage(translatable("crystalized.game.litestrike.switching").color(Litestrike.YELLOW));
 			show_announcement("crystalized.game.litestrike.switching", null);
 			Bukkit.getLogger().info("Switching the Sides");
@@ -584,7 +579,7 @@ public class GameController {
 			}
 		}
 		if (is_tie_breaker) {
-			Audience.audience(Bukkit.getOnlinePlayers())
+			Audience.audience(teams.get_participants())
 					.sendMessage(translatable("crystalized.game.litestrike.tie_breaker").color(Litestrike.YELLOW));
 			show_announcement("crystalized.game.litestrike.tie_breaker_title",
 					"crystalized.game.litestrike.tie_breaker");
@@ -696,7 +691,7 @@ public class GameController {
 	}
 
 	private void print_result_table(Team winner) {
-		Server s = Bukkit.getServer();
+		Audience s = Audience.audience(teams.get_participants());
 		s.sendMessage(text("-----------------------------\n").color(NamedTextColor.GOLD));
 		s.sendMessage(text(" ʟɪᴛᴇsᴛʀɪᴋᴇ").color(NamedTextColor.GREEN).append(text(" \uE100").color(NamedTextColor.WHITE)));
 		s.sendMessage(text("Winner: ").color(NamedTextColor.GOLD).decorate(TextDecoration.BOLD)

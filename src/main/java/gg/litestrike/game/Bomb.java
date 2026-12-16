@@ -162,7 +162,7 @@ class PlacedBomb implements Bomb {
 		this.bomb_model = bm;
 		this.bf = bf;
 
-		SoundEffects.bomb_plant_finish(block.getLocation());
+		SoundEffects.bomb_plant_finish(Audience.audience(game.teams.get_participants()), block.getLocation());
 		block.setType(Material.BARRIER);
 		Audience.audience(game.teams.get_participants()).showTitle(Title
 				.title(Component.translatable("crystalized.game.litestrike.bombplanted").color(Litestrike.YELLOW), text("")));
@@ -208,7 +208,7 @@ class PlacedBomb implements Bomb {
 			} else {
 				sound = Sound.sound(Key.key("crystalized:effect.shard.beep_3"), Sound.Source.AMBIENT, 2, 1);
 			}
-			Bukkit.getServer().playSound(sound, block.getX(), block.getY(), block.getZ());
+			Audience.audience(game.teams.get_participants()).playSound(sound, block.getX(), block.getY(), block.getZ());
 			block.getWorld().spawnParticle(RAID_OMEN, block.getLocation().add(0.5, 0.5, 0.5), 3);
 		}
 

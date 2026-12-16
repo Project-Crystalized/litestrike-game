@@ -33,13 +33,14 @@ public class Teams {
 	// manual: both skillbased and random will take partys into account
 	public Teams(Collection<Player> roster) {
 		GameConfig game_conf = Litestrike.getInstance().gameConfig;
+		Audience roster_audience = Audience.audience(roster);
 		if (game_conf.manualTeamsEnabled) {
 			create_manual_teams(game_conf, roster);
 			if (uuidsWithRole(Team.Breaker).isEmpty() || uuidsWithRole(Team.Placer).isEmpty()) {
 				Bukkit.getLogger().severe("One of the two teams was empty, pls check the manual team selection!");
 			}
 			add_spectators(roster);
-			log_teams("manual", namesWithRole(Team.Breaker), namesWithRole(Team.Placer), null);
+			log_teams("manual", namesWithRole(Team.Breaker), namesWithRole(Team.Placer), null, roster_audience);
 			return;
 		}
 
@@ -51,7 +52,7 @@ public class Teams {
 		List<String> list;
 		boolean is_ranked = game_conf.ranked;
 		if (is_ranked) {
-			list = generate_fair_teams(pool);
+			list = generate_fair_teams(pool, roster_audience);
 		} else {
 			list = generate_random_teams(pool);
 		}
@@ -68,7 +69,7 @@ public class Teams {
 		add_spectators(roster);
 
 		if (!is_ranked) {
-			log_teams("random", list.subList(0, middle), list.subList(middle, list.size()), null);
+			log_teams("random", list.subList(0, middle), list.subList(middle, list.size()), null, roster_audience);
 		}
 	}
 
@@ -103,7 +104,7 @@ public class Teams {
 		return Litestrike.getInstance().party_manager.generate_teams(pool);
 	}
 
-	private List<String> generate_fair_teams(List<String> pool) {
+	private List<String> generate_fair_teams(List<String> pool, Audience roster_audience) {
 		List<String> best_team = Litestrike.getInstance().party_manager.generate_teams(pool);
 		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data(null);
 
@@ -122,7 +123,7 @@ public class Teams {
 
 		// same split as in Teams(): if odd, breakers get more
 		int middle = best_team.size() / 2;
-		log_teams("fair (ranked)", best_team.subList(0, middle), best_team.subList(middle, best_team.size()), player_ranks);
+		log_teams("fair (ranked)", best_team.subList(0, middle), best_team.subList(middle, best_team.size()), player_ranks, roster_audience);
 		return best_team;
 	}
 
@@ -148,14 +149,15 @@ public class Teams {
 		});
 	}
 
-	private void log_teams(String variant, List<String> breakers, List<String> placers, List<PlayerRankedData> ranks) {
+	private void log_teams(String variant, List<String> breakers, List<String> placers, List<PlayerRankedData> ranks,
+			Audience roster_audience) {
 		Bukkit.getLogger().info("[Teams] variant: " + variant);
 		String breaker_line = log_team("breakers", breakers, ranks);
 		String placer_line = log_team("placers", placers, ranks);
 		if (ranks != null) {
 			// ranked team-making is public: mirror the console breakdown into chat
-			Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(Component.text(breaker_line).color(BREAKER_GREEN));
-			Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(Component.text(placer_line).color(PLACER_RED));
+			roster_audience.sendMessage(Component.text(breaker_line).color(BREAKER_GREEN));
+			roster_audience.sendMessage(Component.text(placer_line).color(PLACER_RED));
 		}
 	}
 

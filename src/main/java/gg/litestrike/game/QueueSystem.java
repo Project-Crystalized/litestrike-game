@@ -94,7 +94,7 @@ public class QueueSystem implements PluginMessageListener {
 
 		ls.games.add(new GameController(ls.map_registry.active(), roster));
 		Bukkit.getLogger().info("A GAME is starting!");
-		SoundEffects.game_start();
+		SoundEffects.game_start(Audience.audience(roster));
 
 		for (Player p : roster) {
 			p.getInventory().clear();

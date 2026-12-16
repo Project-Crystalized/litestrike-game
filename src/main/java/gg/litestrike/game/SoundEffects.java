@@ -11,17 +11,16 @@ import net.kyori.adventure.sound.Sound;
 import static net.kyori.adventure.sound.Sound.Source.AMBIENT;
 
 public class SoundEffects {
-	public static void game_start() {
-		Audience.audience(Bukkit.getOnlinePlayers())
-				.playSound(Sound.sound(Key.key("crystalized:effect.countdown_end"), AMBIENT, 1f, 1f));
+	public static void game_start(Audience a) {
+		a.playSound(Sound.sound(Key.key("crystalized:effect.countdown_end"), AMBIENT, 1f, 1f));
 	}
 
 	// the sound's last beat is 4.2 seconds into the file, so trigger it this
 	// many ticks before the round starts to land that beat on the start
 	public static final int ROUND_START_SOUND_LEAD_TICKS = 84;
 
-	public static void round_start() {
-		Bukkit.getServer().playSound(Sound.sound(Key.key("crystalized:effect.ls_round_start"), AMBIENT, 1f, 1f));
+	public static void round_start(Audience a) {
+		a.playSound(Sound.sound(Key.key("crystalized:effect.ls_round_start"), AMBIENT, 1f, 1f));
 	}
 
 	public static void round_lost(Audience a) {
@@ -32,9 +31,8 @@ public class SoundEffects {
 		a.playSound(Sound.sound(Key.key("crystalized:effect.ls_round_won"), AMBIENT, 1f, 1.0f));
 	}
 
-	public static void bomb_plant_finish(Location loc) {
-		Audience.audience(Bukkit.getOnlinePlayers())
-				.playSound(Sound.sound(Key.key("crystalized:effect.star_plant"), AMBIENT, 1f, 1.0f));
+	public static void bomb_plant_finish(Audience a, Location loc) {
+		a.playSound(Sound.sound(Key.key("crystalized:effect.star_plant"), AMBIENT, 1f, 1.0f));
 	}
 
 	public static void bomb_particles(Location loc) {
@@ -123,51 +121,49 @@ public class SoundEffects {
 				.playSound(Sound.sound(Key.key("block.note_block.bass"), AMBIENT, 1f, 0.594604f));
 	}
 
-	public static void round_time_warning(int secondsLeft) {
+	public static void round_time_warning(Audience a, int secondsLeft) {
 		float pitch = switch (secondsLeft) {
 			case 30 -> 1.0f;
 			case 20 -> 1.25f;
 			case 10 -> 1.5f;
 			default -> 1.0f;
 		};
-		Bukkit.getServer()
-				.playSound(Sound.sound(Key.key("block.note_block.bit"), AMBIENT, 1f, pitch));
-		Bukkit.getServer()
-				.playSound(Sound.sound(Key.key("block.note_block.bass"), AMBIENT, 1f, pitch * 0.5f));
+		a.playSound(Sound.sound(Key.key("block.note_block.bit"), AMBIENT, 1f, pitch));
+		a.playSound(Sound.sound(Key.key("block.note_block.bass"), AMBIENT, 1f, pitch * 0.5f));
 	}
 
 	public static Sound start_game_sound() {
 		return Sound.sound(Key.key("crystalized:effect.countdown_end"), AMBIENT, 50, 1);
 	}
 
-	public static void start_breaking(int x, int y, int z) {
+	public static void start_breaking(Audience a, int x, int y, int z) {
 		Sound sound = Sound.sound(Key.key("block.note_block.xylophone"), AMBIENT, 1.9f, 1f);
-		Bukkit.getServer().playSound(sound, x, y, z);
+		a.playSound(sound, x, y, z);
 
 		new BukkitRunnable() {
 			public void run() {
-				Bukkit.getServer().playSound(sound, x, y, z);
+				a.playSound(sound, x, y, z);
 			};
 		}.runTaskLater(Litestrike.getInstance(), 2);
 		new BukkitRunnable() {
 			public void run() {
-				Bukkit.getServer().playSound(sound, x, y, z);
+				a.playSound(sound, x, y, z);
 			};
 		}.runTaskLater(Litestrike.getInstance(), 3);
 	}
 
-	public static void start_planting(int x, int y, int z) {
+	public static void start_planting(Audience a, int x, int y, int z) {
 		new BukkitRunnable() {
 			int timer = 1;
 
 			@Override
 			public void run() {
 				Sound sound = Sound.sound(Key.key("block.note_block.bit"), AMBIENT, 1.9f, 0.1f * timer);
-				Bukkit.getServer().playSound(sound, x, y, z);
+				a.playSound(sound, x, y, z);
 
 				if (timer % 3 == 0) {
 					Sound sound_bass = Sound.sound(Key.key("block.note_block.basedrum"), AMBIENT, 1.9f, 1f);
-					Bukkit.getServer().playSound(sound_bass, x, y, z);
+					a.playSound(sound_bass, x, y, z);
 				}
 
 				timer++;
@@ -182,18 +178,18 @@ public class SoundEffects {
 		l.getWorld().playSound(l, "entity.generic.drink", 1, 1);
 	}
 
-	public static void stop_planting(int x, int y, int z) {
+	public static void stop_planting(Audience a, int x, int y, int z) {
 		new BukkitRunnable() {
 			int timer = 11;
 
 			@Override
 			public void run() {
 				Sound sound = Sound.sound(Key.key("block.note_block.bit"), AMBIENT, 1.9f, 0.1f * timer);
-				Bukkit.getServer().playSound(sound, x, y, z);
+				a.playSound(sound, x, y, z);
 
 				if (timer % 3 == 0) {
 					Sound sound_bass = Sound.sound(Key.key("block.note_block.basedrum"), AMBIENT, 1.9f, 1f);
-					Bukkit.getServer().playSound(sound_bass, x, y, z);
+					a.playSound(sound_bass, x, y, z);
 				}
 				timer--;
 				if (timer < 1) {

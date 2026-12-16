@@ -90,7 +90,7 @@ public class BombListener implements Listener {
 				} else {
 					if (planting_counter > 1) {
 						Block bomb_block = last_planting_block.getRelative(planting_face);
-						SoundEffects.stop_planting(bomb_block.getX(), bomb_block.getY(), bomb_block.getZ());
+						SoundEffects.stop_planting(Audience.audience(game.teams.get_participants()), bomb_block.getX(), bomb_block.getY(), bomb_block.getZ());
 						bomb_model.remove();
 					}
 					planting_counter = 0;
@@ -205,7 +205,7 @@ public class BombListener implements Listener {
 
 		mining_players.add(new MiningPlayer(e.getPlayer()));
 		bomb_model.bomb_mining();
-		SoundEffects.start_breaking(pb.block.getX(), pb.block.getY(), pb.block.getZ());
+		SoundEffects.start_breaking(Audience.audience(game.teams.get_participants()), pb.block.getX(), pb.block.getY(), pb.block.getZ());
 	}
 
 	public void onDamageAbort(BlockDamageAbortEvent e) {
@@ -240,7 +240,7 @@ public class BombListener implements Listener {
 		if (target.equals(pb.block)) {
 			mining_players.add(new MiningPlayer(e.getPlayer()));
 			bomb_model.bomb_mining();
-			SoundEffects.start_breaking(pb.block.getX(), pb.block.getY(), pb.block.getZ());
+			SoundEffects.start_breaking(Audience.audience(game.teams.get_participants()), pb.block.getX(), pb.block.getY(), pb.block.getZ());
 		} else {
 			remove_mining_player(e.getPlayer());
 		}
@@ -330,7 +330,7 @@ public class BombListener implements Listener {
 
 		if (is_planting < 0) {
 			last_planting_block = e.getClickedBlock();
-			SoundEffects.start_planting(last_planting_block.getX(), last_planting_block.getY(), last_planting_block.getZ());
+			SoundEffects.start_planting(Audience.audience(game.teams.get_participants()), last_planting_block.getX(), last_planting_block.getY(), last_planting_block.getZ());
 			bomb_model.spawn_model(last_planting_block.getLocation());
 		}
 		is_planting = 6 + ping_compensation_ticks(e.getPlayer());

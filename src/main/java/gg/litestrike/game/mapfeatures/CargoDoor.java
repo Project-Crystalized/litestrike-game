@@ -15,6 +15,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import gg.litestrike.game.GameController;
 import gg.litestrike.game.Litestrike;
 import gg.litestrike.game.GameController.RoundState;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 
@@ -83,7 +84,7 @@ public class CargoDoor implements Listener {
 		Random ran = new Random();
 		World w = world;
 		Sound sound = Sound.sound(Key.key("minecraft:block.iron_door.close"), Sound.Source.AMBIENT, 3f, 0.5f);
-		Bukkit.getServer().playSound(sound, 182, DOOR_Y, 157);
+		Audience.audience(w.getPlayers()).playSound(sound, 182, DOOR_Y, 157);
 		for (int x = 176; x < 187; x++) {
 			for (int z = 152; z < 170; z++) {
 				// copy block
