@@ -42,6 +42,7 @@ public class GameController {
 	public final Teams teams;
 	public final BombListener bombListener;
 	public final BossBarDisplay bbd;
+	public final Communicator communicator;
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
 	public final MapData map;
 	public Bomb bomb;
@@ -99,6 +100,7 @@ public class GameController {
 		this.teams = new Teams(roster);
 		this.bombListener = new BombListener(this);
 		this.bbd = new BossBarDisplay(this);
+		this.communicator = new Communicator(this);
 		for (Player player : Bukkit.getOnlinePlayers()) {
 			teams.add_participant(player);
 		}
@@ -133,6 +135,7 @@ public class GameController {
 			@Override
 			public void run() {
 				bombListener.tick();
+				communicator.tick();
 				bbd.tick();
 				if (update_game_state()) {
 					cancel();
@@ -203,6 +206,7 @@ public class GameController {
 		Litestrike.getInstance().games.remove(this);
 		bombListener.cleanup();
 		bbd.cleanup();
+		communicator.cleanup();
 		MapRegistry registry = Litestrike.getInstance().map_registry;
 		if (registry.active() == map) {
 			registry.selectNext();
@@ -620,7 +624,7 @@ public class GameController {
 		Bomb.give_bomb(this, teams.get_placers().get(random));
 
 		Shop.giveShop_and_update(this);
-		Communicator.giveRadio(this);
+		communicator.giveRadio();
 	}
 
 	// this will determine the winner of the round and return it.

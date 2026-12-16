@@ -1,6 +1,5 @@
 package gg.litestrike.game;
 
-import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -16,7 +15,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import io.papermc.paper.entity.LookAnchor;
@@ -45,30 +43,37 @@ import java.util.List;
 // Drop: Help me.!
 // Shift Drop: Drop Please
 
-public class Communicator implements Listener {
+public class Communicator {
 	public static final int ARROW_DURATION = 120;
+	private final GameController game;
 	private List<PingArrow> arrows = new ArrayList<>();
 
-	public Communicator() {
-		new BukkitRunnable() {
-			public void run() {
-				arrows.forEach(pa -> {
-					pa.Age += 1;
+	public Communicator(GameController game) {
+		this.game = game;
+	}
 
-					// do bobbing up and down
-					double yOffset = Math.sin(Math.toRadians(pa.Age * 9)) / 2;
-					pa.armor_stand.teleport(pa.armor_stand.getLocation().add(0, (yOffset - pa.lastYOffset), 0));
-					pa.lastYOffset = yOffset;
+	public void tick() {
+		arrows.forEach(pa -> {
+			pa.Age += 1;
 
-				});
-				arrows.removeIf(pa -> pa.shouldRemove());
-			};
-		}.runTaskTimer(Litestrike.getInstance(), 1, 1);
+			// do bobbing up and down
+			double yOffset = Math.sin(Math.toRadians(pa.Age * 9)) / 2;
+			pa.armor_stand.teleport(pa.armor_stand.getLocation().add(0, (yOffset - pa.lastYOffset), 0));
+			pa.lastYOffset = yOffset;
+
+		});
+		arrows.removeIf(pa -> pa.shouldRemove());
+	}
+
+	public void cleanup() {
+		for (PingArrow pa : arrows) {
+			pa.armor_stand.remove();
+		}
+		arrows.clear();
 	}
 
 	private boolean isCommunication(PlayerEvent e, ItemStack held_item) {
-		if (held_item == null || held_item.getType() != Material.PITCHER_POD
-				|| Litestrike.getInstance().game_controller() == null) {
+		if (held_item == null || held_item.getType() != Material.PITCHER_POD) {
 			return false;
 		}
 		if (e.getPlayer().hasCooldown(Material.PITCHER_POD)) {
@@ -88,10 +93,9 @@ public class Communicator implements Listener {
 			}
 		});
 		arrows.removeIf(arrow -> arrow.p == p);
-		arrows.add(new PingArrow(p, type));
+		arrows.add(new PingArrow(game.teams, p, type));
 	}
 
-	@EventHandler
 	public void onClick(PlayerInteractEvent e) {
 		if (!isCommunication(e, e.getItem())) {
 			return;
@@ -116,7 +120,6 @@ public class Communicator implements Listener {
 		}
 	}
 
-	@EventHandler
 	public void onSwapHandEvent(PlayerSwapHandItemsEvent e) {
 		if (e.getOffHandItem() == null || e.getOffHandItem().getType() == Material.PITCHER_POD) {
 			e.setCancelled(true);
@@ -136,7 +139,6 @@ public class Communicator implements Listener {
 		}
 	}
 
-	@EventHandler
 	public void onDrop(PlayerDropItemEvent e) {
 		if (!isCommunication(e, e.getItemDrop().getItemStack())) {
 			return;
@@ -156,10 +158,10 @@ public class Communicator implements Listener {
 	}
 
 	private void sendCommunication(Player p, String text, int color) {
-		Teams t = Litestrike.getInstance().game_controller().teams;
+		Teams t = game.teams;
 		List<Player> enemy_team = t.get_enemy_team_of(p);
 		List<Player> audience = new ArrayList<>();
-		for (Player player : Bukkit.getOnlinePlayers()) {
+		for (Player player : game.teams.get_participants()) {
 			if (!enemy_team.contains(player)) {
 				audience.add(player);
 			}
@@ -173,7 +175,7 @@ public class Communicator implements Listener {
 	}
 
 	private boolean isCooked(Player p) {
-		Teams t = Litestrike.getInstance().game_controller().teams;
+		Teams t = game.teams;
 		boolean someone_alive = false;
 		for (Player team_member : t.get_team_of(t.get_team(p))) {
 			if (team_member.getGameMode() == GameMode.SURVIVAL && team_member != p) {
@@ -185,7 +187,7 @@ public class Communicator implements Listener {
 	}
 
 	private boolean isCarrieing(Player p) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 
 		float remaining_team_damage = 0;
 		for (Player team_member : gc.teams.get_team_of(gc.teams.get_team(p))) {
@@ -211,8 +213,8 @@ public class Communicator implements Listener {
 		return catNearby && p.isInRain();
 	}
 
-	public static void giveRadio(GameController gc) {
-		for (Player p : gc.teams.get_all_players()) {
+	public void giveRadio() {
+		for (Player p : game.teams.get_all_players()) {
 			ItemStack radio = new ItemStack(Material.PITCHER_POD, 1);
 			ItemMeta meta = radio.getItemMeta();
 			meta.displayName(
@@ -240,6 +242,7 @@ public class Communicator implements Listener {
 }
 
 class PingArrow {
+	private final Teams teams;
 	Player p;
 	int Age;
 	ArmorStand armor_stand;
@@ -252,7 +255,8 @@ class PingArrow {
 		EnemySeen,
 	}
 
-	public PingArrow(Player p, ArrowType arrowType) {
+	public PingArrow(Teams teams, Player p, ArrowType arrowType) {
+		this.teams = teams;
 		this.p = p;
 		this.Age = 0;
 		this.arrowType = arrowType;
@@ -296,8 +300,7 @@ class PingArrow {
 			as.getEquipment().setHelmet(is);
 		});
 
-		Teams t = Litestrike.getInstance().game_controller().teams;
-		for (Player player : t.get_enemy_team_of(p)) {
+		for (Player player : teams.get_enemy_team_of(p)) {
 			player.hideEntity(Litestrike.getInstance(), armor_stand);
 		}
 	}
@@ -308,17 +311,46 @@ class PingArrow {
 		}
 
 		// check if player of own team is nearby
-		Teams t = Litestrike.getInstance().game_controller().teams;
 		Collection<Player> nearby_players = armor_stand.getLocation().getNearbyPlayers(2);
 		nearby_players.remove(p);
-		Team own_team = t.get_team(p);
-		boolean player_nearby = nearby_players.stream().anyMatch(nearby -> t.get_team(nearby) == own_team);
+		Team own_team = teams.get_team(p);
+		boolean player_nearby = nearby_players.stream().anyMatch(nearby -> teams.get_team(nearby) == own_team);
 
 		if (Age >= Communicator.ARROW_DURATION || player_nearby) {
 			armor_stand.remove();
 			return true;
 		} else {
 			return false;
+		}
+	}
+}
+
+class CommunicatorEventListener implements Listener {
+	@EventHandler
+	public void onClick(PlayerInteractEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.communicator.onClick(e);
+		}
+	}
+
+	@EventHandler
+	public void onSwapHandEvent(PlayerSwapHandItemsEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.communicator.onSwapHandEvent(e);
+			return;
+		}
+		if (e.getOffHandItem() == null || e.getOffHandItem().getType() == Material.PITCHER_POD) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
+	public void onDrop(PlayerDropItemEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.communicator.onDrop(e);
 		}
 	}
 }

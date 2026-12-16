@@ -72,7 +72,7 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		this.getServer().getPluginManager().registerEvents(new DeathHandler(), this);
 		this.getServer().getPluginManager().registerEvents(new ShopListener(), this);
 		this.getServer().getPluginManager().registerEvents(new BombEventListener(), this);
-		this.getServer().getPluginManager().registerEvents(new Communicator(), this);
+		this.getServer().getPluginManager().registerEvents(new CommunicatorEventListener(), this);
 
 		// registers the border scanner and all listeners for map specific
 		// features, once per map
