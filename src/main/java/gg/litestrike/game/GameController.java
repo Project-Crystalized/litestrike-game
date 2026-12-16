@@ -40,6 +40,7 @@ import static net.kyori.adventure.text.Component.translatable;
 // and no game is currently going
 public class GameController {
 	public final Teams teams;
+	public final BombListener bombListener;
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
 	public final MapData map;
 	public Bomb bomb;
@@ -95,6 +96,7 @@ public class GameController {
 	public GameController(MapData map, Collection<Player> roster) {
 		this.map = map;
 		this.teams = new Teams(roster);
+		this.bombListener = new BombListener(this);
 		for (Player player : Bukkit.getOnlinePlayers()) {
 			teams.add_participant(player);
 		}
@@ -128,6 +130,7 @@ public class GameController {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
+				bombListener.tick();
 				if (update_game_state()) {
 					cancel();
 				}
@@ -195,6 +198,7 @@ public class GameController {
 		}
 		Litestrike.getInstance().party_manager.clear_partys();
 		Litestrike.getInstance().games.remove(this);
+		bombListener.cleanup();
 		MapRegistry registry = Litestrike.getInstance().map_registry;
 		if (registry.active() == map) {
 			registry.selectNext();

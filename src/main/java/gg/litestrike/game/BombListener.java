@@ -33,7 +33,6 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import net.kyori.adventure.audience.Audience;
@@ -59,27 +58,16 @@ public class BombListener implements Listener {
 
 	Player last_planting_player;
 
-	// how it works:
-	// when the plugin is started, BombListener is constructed
-	// it spawn a BukkitRunnable that will run for the entire time of the plugin
-	// there is a list of players that are currently mining, this list is updated
-	// throug event
-	// as long as there are people in the list, we advance a breaking_counter, if it
-	// reaches a value, planting is finished
-	//
-	// planting works similar, but without a list because only one player can plant
-	public BombListener() {
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller();
-				if (gc == null) {
-					return;
-				}
+	private final GameController game;
 
-				// Bukkit.getLogger().severe("is planting: "+is_planting);
-				// Bukkit.getLogger().severe("plant counter: "+planting_counter);
-				if (is_planting > 0) {
+	public BombListener(GameController game) {
+		this.game = game;
+	}
+
+	public void tick() {
+		GameController gc = game;
+
+		if (is_planting > 0) {
 					planting_counter += 1;
 					bomb_model.raise_bomb(planting_counter, planting_face);
 				if (planting_counter == Litestrike.getInstance().gameConfig.plantTime) {
@@ -131,7 +119,7 @@ public class BombListener implements Listener {
 								.spawnParticle(CRIMSON_SPORE, b.block.getLocation().add(0.5, 0.5, 0.5), breaking_counter / 20, 0, 0, 0);
 					}
 					if (breaking_counter >= Litestrike.getInstance().gameConfig.breakTime) {
-						for (Player p : Bukkit.getOnlinePlayers()) {
+						for (Player p : gc.teams.get_participants()) {
 							p.playSound(b.block.getLocation(), "crystalized:effect.shard.deactivation", 4, 1);
 						}
 
@@ -151,7 +139,7 @@ public class BombListener implements Listener {
 							i++;
 						}
 						broken_by_text = broken_by_text.append(text("!").color(Litestrike.YELLOW));
-						Audience.audience(Bukkit.getOnlinePlayers())
+						Audience.audience(gc.teams.get_participants())
 								.sendMessage(broken_by_text);
 
 						// achievement shit, ls_quickdefuser achievement
@@ -175,13 +163,10 @@ public class BombListener implements Listener {
 				} else {
 					breaking_counter = 0;
 				}
-			}
-		}.runTaskTimer(Litestrike.getInstance(), 1, 1);
 	}
 
-	@EventHandler
 	public void onPLayerQuit(PlayerQuitEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		if (gc == null) {
 			return;
 		}
@@ -197,9 +182,8 @@ public class BombListener implements Listener {
 		}
 	}
 
-	@EventHandler
 	public void onBlockDamage(BlockDamageEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		Material held_item = e.getPlayer().getInventory().getItemInMainHand().getType();
 		if (gc == null ||
 				gc.teams.get_team(e.getPlayer()) != Team.Breaker ||
@@ -224,14 +208,12 @@ public class BombListener implements Listener {
 		SoundEffects.start_breaking(pb.block.getX(), pb.block.getY(), pb.block.getZ());
 	}
 
-	@EventHandler
 	public void onDamageAbort(BlockDamageAbortEvent e) {
 		remove_mining_player(e.getPlayer());
 	}
 
-	@EventHandler
 	public void onSwingArm(PlayerArmSwingEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		Material held_item = e.getPlayer().getInventory().getItemInMainHand().getType();
 		if (gc == null ||
 				gc.teams.get_team(e.getPlayer()) != Team.Breaker ||
@@ -285,7 +267,7 @@ public class BombListener implements Listener {
 			msg = msg.append(text(mining_players.get(i).p.getName()).color(Teams.BREAKER_GREEN));
 		}
 		msg = msg.append(text(" ᴡᴏᴜʟᴅ ʜᴀᴠᴇ ʙʀᴏᴋᴇɴ ɪᴛ!").color(Litestrike.YELLOW));
-		Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(msg);
+		Audience.audience(game.teams.get_participants()).sendMessage(msg);
 	}
 
 	private void remove_mining_player(Player p) {
@@ -304,14 +286,13 @@ public class BombListener implements Listener {
 		return mining_players.stream().anyMatch(mp -> mp.p.getInventory().getItemInMainHand().getType() == Material.IRON_PICKAXE);
 	}
 
-	@EventHandler(priority = EventPriority.LOW)
 	public void onInteractPlacing(PlayerInteractEvent e) {
 		if (!PlayerListener.modify_map_enabled
 				&& e.getClickedBlock() != null && isInteractable(e.getClickedBlock().getType())) {
 			e.setCancelled(true);
 		}
 
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		ItemStack held_item_main = e.getPlayer().getInventory().getItemInMainHand();
 		ItemStack held_item_off = e.getPlayer().getInventory().getItemInOffHand();
 
@@ -375,17 +356,8 @@ public class BombListener implements Listener {
 		return is_player_mining(player);
 	}
 
-	@EventHandler
-	public void onInvPickup(InventoryPickupItemEvent e) {
-		// prevent bombitem from getting picked up by hopper
-		if (e.getItem().getItemStack().equals(Bomb.bomb_item())) {
-			e.setCancelled(true);
-		}
-	}
-
-	@EventHandler
 	public void onDrop(PlayerDropItemEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		if (gc == null) {
 			e.setCancelled(true);
 			return;
@@ -412,9 +384,8 @@ public class BombListener implements Listener {
 		ib.drop_bomb(e.getItemDrop());
 	}
 
-	@EventHandler
 	public void onDeath(PlayerDeathEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		if (gc == null) {
 			return;
 		}
@@ -431,9 +402,8 @@ public class BombListener implements Listener {
 		}
 	}
 
-	@EventHandler
 	public void onPickup(EntityPickupItemEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		if (gc == null) {
 			e.setCancelled(true);
 			return;
@@ -485,6 +455,11 @@ public class BombListener implements Listener {
 		last_planting_player = null;
 	}
 
+	public void cleanup() {
+		cancel_planting();
+		reset();
+	}
+
 	private int ping_compensation_ticks(Player p) {
 		return Math.min(p.getPing() / 50, 10);
 	}
@@ -511,5 +486,95 @@ class MiningPlayer {
 
 	public MiningPlayer(Player p) {
 		this.p = p;
+	}
+}
+
+class BombEventListener implements Listener {
+	@EventHandler
+	public void onPLayerQuit(PlayerQuitEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onPLayerQuit(e);
+		}
+	}
+
+	@EventHandler
+	public void onBlockDamage(BlockDamageEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onBlockDamage(e);
+		}
+	}
+
+	@EventHandler
+	public void onDamageAbort(BlockDamageAbortEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onDamageAbort(e);
+		}
+	}
+
+	@EventHandler
+	public void onSwingArm(PlayerArmSwingEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onSwingArm(e);
+		}
+	}
+
+	@EventHandler(priority = EventPriority.LOW)
+	public void onInteract(PlayerInteractEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onInteractPlacing(e);
+			return;
+		}
+
+		if (!PlayerListener.modify_map_enabled
+				&& e.getClickedBlock() != null && BombListener.isInteractable(e.getClickedBlock().getType())) {
+			e.setCancelled(true);
+		}
+
+		ItemStack held_item_main = e.getPlayer().getInventory().getItemInMainHand();
+		ItemStack held_item_off = e.getPlayer().getInventory().getItemInOffHand();
+		boolean is_holding_bomb = held_item_main.equals(Bomb.bomb_item()) || held_item_off.equals(Bomb.bomb_item());
+		if (e.getAction() == Action.RIGHT_CLICK_BLOCK && is_holding_bomb) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
+	public void onInvPickup(InventoryPickupItemEvent e) {
+		if (e.getItem().getItemStack().equals(Bomb.bomb_item())) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
+	public void onDrop(PlayerDropItemEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onDrop(e);
+			return;
+		}
+		e.setCancelled(true);
+	}
+
+	@EventHandler
+	public void onDeath(PlayerDeathEvent e) {
+		GameController game = Litestrike.getInstance().game_of(e.getPlayer());
+		if (game != null) {
+			game.bombListener.onDeath(e);
+		}
+	}
+
+	@EventHandler
+	public void onPickup(EntityPickupItemEvent e) {
+		GameController game = Litestrike.getInstance().game_in(e.getEntity().getWorld());
+		if (game != null) {
+			game.bombListener.onPickup(e);
+			return;
+		}
+		e.setCancelled(true);
 	}
 }
