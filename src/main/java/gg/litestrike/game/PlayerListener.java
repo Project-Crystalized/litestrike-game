@@ -120,6 +120,12 @@ public class PlayerListener implements Listener {
 			QueueSystem.qsb.show_queue_scoreboard(p);
 			//No game is going on so removes any potential teams
 			p.getPersistentDataContainer().remove(Teams.TEAM_KEY);
+			// hide players currently in games from the queue tab list
+			for (Player online : List.copyOf(Bukkit.getOnlinePlayers())) {
+				if (online != p && Litestrike.getInstance().game_of(online) != null) {
+					p.unlistPlayer(online);
+				}
+			}
 
 		} else {
 			// if we are here, it means the player is rejoining
@@ -137,6 +143,9 @@ public class PlayerListener implements Listener {
 			// give player the scoreboard and bossbar again
 			ScoreboardController.give_player_scoreboard(p, gc);
 			gc.bbd.showBossBar();
+			for (Player online : List.copyOf(Bukkit.getOnlinePlayers())) {
+				p.unlistPlayer(online);
+			}
 			//if the player rejoined updates the teams acordingly
 			gc.teams.updateTeamPDCindividual(p);
 

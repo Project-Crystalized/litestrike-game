@@ -38,12 +38,21 @@ class TabListController {
 
 	public void tick() {
 		Map<Team, List<Component>> rowsByTeam = getPlayerStatRows(game);
+		List<Player> online = List.copyOf(Bukkit.getOnlinePlayers());
 		for (Player p : game.teams.get_participants()) {
 			p.sendPlayerListFooter(getPlayerListFooter(game.teams.get_team(p), rowsByTeam));
 			p.sendPlayerListHeader(TAB_HEADER);
 
-			for (Player entry : game.teams.get_participants()) {
+			for (Player entry : online) {
 				p.unlistPlayer(entry);
+			}
+		}
+		// keep game players hidden from queued players too
+		for (Player viewer : online) {
+			if (Litestrike.getInstance().game_of(viewer) == null) {
+				for (Player entry : game.teams.get_participants()) {
+					viewer.unlistPlayer(entry);
+				}
 			}
 		}
 	}
