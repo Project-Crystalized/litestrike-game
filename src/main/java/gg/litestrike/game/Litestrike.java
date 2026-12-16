@@ -39,8 +39,6 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 	public MapRegistry map_registry;
 	public final List<GameController> games = new ArrayList<>();
 
-	public BossBarDisplay bbd;
-
 	public PartyManager party_manager = new PartyManager();
 
 	public ManualTeams manual_teams;
@@ -115,8 +113,6 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		this.getServer().getMessenger().registerIncomingPluginChannel(this, "crystalized:main", new QueueSystem());
 		this.getServer().getMessenger().registerIncomingPluginChannel(this, "crystalized:main", this);
 		this.getServer().getMessenger().registerOutgoingPluginChannel(this, "crystalized:essentials");
-
-		bbd = new BossBarDisplay();
 
 		LsDatabase.setup_databases();
 

@@ -139,7 +139,7 @@ public class PlayerListener implements Listener {
 
 			// give player the scoreboard and bossbar again
 			ScoreboardController.give_player_scoreboard(p, gc);
-			Litestrike.getInstance().bbd.showBossBar();
+			gc.bbd.showBossBar();
 			//if the player rejoined updates the teams acordingly
 			gc.teams.updateTeamPDCindividual(p);
 

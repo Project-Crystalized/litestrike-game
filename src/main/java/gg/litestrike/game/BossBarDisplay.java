@@ -3,9 +3,9 @@ package gg.litestrike.game;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import gg.litestrike.game.GameController.RoundState;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.geysermc.floodgate.api.FloodgateApi;
@@ -14,37 +14,29 @@ import java.util.List;
 import java.util.UUID;
 
 public class BossBarDisplay {
+	private final GameController game;
 	BossBar bb;
 	BossBar background;
 	BossBar background_br; // exists because bedrock is an inconsistent piece of shit and the bossbar isn't
 													// aligned properly, so I make another unicode thats offsetted to work - Callum
 
-	public BossBarDisplay() {
+	public BossBarDisplay(GameController game) {
+		this.game = game;
 		bb = BossBar.bossBar(Component.text(), 0f, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
 		background = BossBar.bossBar(Component.text(), 0f, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
 		background_br = BossBar.bossBar(Component.text(), 0f, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
+	}
 
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				if (Litestrike.getInstance().game_controller() == null) {
-					for (Player p : Bukkit.getOnlinePlayers()) {
-						p.hideBossBar(background_br);
-						p.hideBossBar(background);
-					}
-					Bukkit.getServer().hideBossBar(bb);
-					return;
-				}
-
-				background_br.name(Component.text("\uE401"));
-				background.name(Component.text("\uE400"));
-				bb.name(Component.text(renderBossBar()));
-			}
-		}.runTaskTimer(Litestrike.getInstance(), 5, 1);
+	public void tick() {
+		background_br.name(Component.text("\uE401"));
+		background.name(Component.text("\uE400"));
+		bb.name(Component.text(renderBossBar()));
 	}
 
 	public void showBossBar() {
-		for (Player p : Bukkit.getOnlinePlayers()) {
+		tick();
+		List<Player> participants = game.teams.get_participants();
+		for (Player p : participants) {
 			if (FloodgateApi.getInstance().isFloodgatePlayer(p.getUniqueId())) {
 				p.showBossBar(background_br);
 				p.hideBossBar(background);
@@ -53,11 +45,18 @@ public class BossBarDisplay {
 				p.hideBossBar(background_br);
 			}
 		}
-		Bukkit.getServer().showBossBar(bb);
+		Audience.audience(participants).showBossBar(bb);
+	}
+
+	public void cleanup() {
+		Audience participants = Audience.audience(game.teams.get_participants());
+		participants.hideBossBar(bb);
+		participants.hideBossBar(background);
+		participants.hideBossBar(background_br);
 	}
 
 	private String renderBossBar() {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 		int player_tiles = Math.max(gc.teams.get_placers().size(), gc.teams.get_breakers().size());
 
 		// String bar = "\uE200"; // green start tile
@@ -78,7 +77,7 @@ public class BossBarDisplay {
 		}
 		// bar += "\uE201"; // green end tile
 
-		List<Team> wins = Litestrike.getInstance().game_controller().round_results;
+		List<Team> wins = gc.round_results;
 		int placer_wins_amt = 0;
 		int breaker_wins_amt = 0;
 		for (gg.litestrike.game.Team w : wins) {
@@ -173,7 +172,7 @@ public class BossBarDisplay {
 	}
 
 	private int get_current_timer() {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = game;
 
 		if (gc.bomb instanceof PlacedBomb) {
 			PlacedBomb pb = (PlacedBomb) gc.bomb;

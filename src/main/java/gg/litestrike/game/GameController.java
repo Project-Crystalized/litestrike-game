@@ -41,6 +41,7 @@ import static net.kyori.adventure.text.Component.translatable;
 public class GameController {
 	public final Teams teams;
 	public final BombListener bombListener;
+	public final BossBarDisplay bbd;
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
 	public final MapData map;
 	public Bomb bomb;
@@ -97,6 +98,7 @@ public class GameController {
 		this.map = map;
 		this.teams = new Teams(roster);
 		this.bombListener = new BombListener(this);
+		this.bbd = new BossBarDisplay(this);
 		for (Player player : Bukkit.getOnlinePlayers()) {
 			teams.add_participant(player);
 		}
@@ -124,13 +126,14 @@ public class GameController {
 
 		// setup scoreboard and bossbar
 		ScoreboardController.setup_scoreboard(this);
-		Litestrike.getInstance().bbd.showBossBar();
+		bbd.showBossBar();
 
 		// This just calls update_game_state() once every second
 		new BukkitRunnable() {
 			@Override
 			public void run() {
 				bombListener.tick();
+				bbd.tick();
 				if (update_game_state()) {
 					cancel();
 				}
@@ -199,6 +202,7 @@ public class GameController {
 		Litestrike.getInstance().party_manager.clear_partys();
 		Litestrike.getInstance().games.remove(this);
 		bombListener.cleanup();
+		bbd.cleanup();
 		MapRegistry registry = Litestrike.getInstance().map_registry;
 		if (registry.active() == map) {
 			registry.selectNext();
