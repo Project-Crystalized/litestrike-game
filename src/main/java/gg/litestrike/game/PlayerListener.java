@@ -138,7 +138,7 @@ public class PlayerListener implements Listener {
 			}
 
 			// give player the scoreboard and bossbar again
-			ScoreboardController.give_player_scoreboard(p, gc.teams, gc.game_reference);
+			ScoreboardController.give_player_scoreboard(p, gc);
 			Litestrike.getInstance().bbd.showBossBar();
 			//if the player rejoined updates the teams acordingly
 			gc.teams.updateTeamPDCindividual(p);
@@ -153,12 +153,12 @@ public class PlayerListener implements Listener {
 					p.teleport(placer_spawn);
 					p.lookAt(breaker_spawn.x(), breaker_spawn.y(), breaker_spawn.z(), LookAnchor.EYES);
 					p.setGameMode(GameMode.SURVIVAL);
-					Shop.giveDefaultArmor(p);
+					Shop.giveDefaultArmor(gc, p);
 				} else if (team == Team.Breaker) {
 					p.teleport(breaker_spawn);
 					p.lookAt(placer_spawn.x(), placer_spawn.y(), placer_spawn.z(), LookAnchor.EYES);
 					p.setGameMode(GameMode.SURVIVAL);
-					Shop.giveDefaultArmor(p);
+					Shop.giveDefaultArmor(gc, p);
 				}
 			}
 		}

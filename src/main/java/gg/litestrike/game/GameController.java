@@ -110,9 +110,9 @@ public class GameController {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				new TabListController();
+				new TabListController(GameController.this);
 				for (Player player : teams.get_all_players()) {
-					Shop s = new Shop(player);
+					Shop s = new Shop(GameController.this, player);
 					s.resetEquip();
 					s.resetEquipCounters();
 				}
@@ -121,7 +121,7 @@ public class GameController {
 		}.runTaskLater(Litestrike.getInstance(), 1);
 
 		// setup scoreboard and bossbar
-		ScoreboardController.setup_scoreboard(teams, game_reference);
+		ScoreboardController.setup_scoreboard(this);
 		Litestrike.getInstance().bbd.showBossBar();
 
 		// This just calls update_game_state() once every second
@@ -274,7 +274,7 @@ public class GameController {
 		Litestrike.getInstance().sendPluginMessage("crystalized:essentials", "BreezeDagger_DisableRecharging:true");
 
 		for (Player p : teams.get_all_players()) {
-			Shop.removeShop(p);
+			Shop.removeShop(this, p);
 			PlayerInventory inv = p.getInventory();
 			for (int i = 0; i < inv.getSize(); i++) {
 				if (LSItem.isBreezeDagger(inv.getItem(i))) {
@@ -305,7 +305,7 @@ public class GameController {
 			breaker_wins_amt += 1;
 		}
 
-		ScoreboardController.set_win_display();
+		ScoreboardController.set_win_display(this);
 
 		// remove arrows and items
 		for (Entity e : map.world.getEntities()) {
@@ -425,12 +425,12 @@ public class GameController {
 
 		print_result_table(winner);
 		teleport_players_podium(w);
-		SoundEffects.round_end_sound(winner);
+		SoundEffects.round_end_sound(this, winner);
 
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				LsDatabase.save_game(winner);
+				LsDatabase.save_game(GameController.this, winner);
 				for (Player p : teams.get_all_players()) {
 					try {
 						LevelManager.giveExperience(p, 5);
@@ -546,8 +546,8 @@ public class GameController {
 			int tmp = breaker_wins_amt;
 			breaker_wins_amt = placer_wins_amt;
 			placer_wins_amt = tmp;
-			ScoreboardController.setup_scoreboard(teams, game_reference);
-			ScoreboardController.set_win_display();
+			ScoreboardController.setup_scoreboard(this);
+			ScoreboardController.set_win_display(this);
 			for (Shop s : this.shopList.values()) {
 				s.resetEquip();
 				s.resetEquipCounters();
@@ -586,7 +586,7 @@ public class GameController {
 
 		// heal and set everyone to survival
 		for (Player p : teams.get_all_players()) {
-			Shop.giveDefaultArmor(p);
+			Shop.giveDefaultArmor(this, p);
 			p.setGameMode(GameMode.SURVIVAL);
 			p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
 			p.clearActivePotionEffects();
@@ -609,10 +609,10 @@ public class GameController {
 		// give bomb to a random player
 		// generate int between 0 and placer teams size
 		int random = ThreadLocalRandom.current().nextInt(0, teams.get_placers().size());
-		Bomb.give_bomb(teams.get_placers().get(random));
+		Bomb.give_bomb(this, teams.get_placers().get(random));
 
-		Shop.giveShop_and_update();
-		Communicator.giveRadio();
+		Shop.giveShop_and_update(this);
+		Communicator.giveRadio(this);
 	}
 
 	// this will determine the winner of the round and return it.

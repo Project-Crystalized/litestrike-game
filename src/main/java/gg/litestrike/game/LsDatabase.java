@@ -162,9 +162,7 @@ public class LsDatabase {
 		}
 	}
 
-	public static void save_game(Team winner) {
-		GameController gc = Litestrike.getInstance().game_controller();
-
+	public static void save_game(GameController gc, Team winner) {
 		List<Ranking.RpChange> rp_changes = List.of();
 		if (Litestrike.getInstance().gameConfig.ranked) {
 			rp_changes = Ranking.do_ranking(winner, gc);
@@ -203,7 +201,7 @@ public class LsDatabase {
 				player_stmt.setInt(6, pd.assists);
 				player_stmt.setInt(7, pd.getTotalMoneyGained());
 				player_stmt.setInt(8, pd.getTotalMoneySpent());
-				player_stmt.setBytes(9, get_bought_items(oplayer));
+				player_stmt.setBytes(9, get_bought_items(gc, oplayer));
 				player_stmt.setInt(10, is_winner);
 				player_stmt.setFloat(11, pd.total_damage);
 				player_stmt.setInt(12, pd.deaths);
@@ -317,8 +315,8 @@ public class LsDatabase {
 				.append(Component.text("\n"));
 	}
 
-	private static byte[] get_bought_items(OfflinePlayer p) {
-		Shop s = Litestrike.getInstance().game_controller().getShop(p);
+	private static byte[] get_bought_items(GameController gc, OfflinePlayer p) {
+		Shop s = gc.getShop(p);
 		ByteBuffer bb = ByteBuffer.allocate(s.shopLog.size() * 2);
 		for (LSItem lsi : s.shopLog) {
 			if (lsi == null) {

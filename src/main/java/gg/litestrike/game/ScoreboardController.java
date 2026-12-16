@@ -26,24 +26,26 @@ import gg.crystalized.lobby.Ranks;
 import static net.kyori.adventure.text.Component.text;
 
 public class ScoreboardController {
-	public static void setup_scoreboard(Teams t, int game_id) {
-		for (Player p : Bukkit.getServer().getOnlinePlayers()) {
-			give_player_scoreboard(p, t, game_id);
+	public static void setup_scoreboard(GameController gc) {
+		for (Player p : gc.teams.get_participants()) {
+			give_player_scoreboard(p, gc);
 		}
 
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				if (Litestrike.getInstance().game_controller() == null) {
+				if (!Litestrike.getInstance().games.contains(gc)) {
 					cancel();
 					return;
 				}
-				render_bomb_display();
+				render_bomb_display(gc);
 			}
 		}.runTaskTimer(Litestrike.getInstance(), 5, 6);
 	}
 
-	public static void give_player_scoreboard(Player p, Teams teams, int game_id) {
+	public static void give_player_scoreboard(Player p, GameController gc) {
+		Teams teams = gc.teams;
+		int game_id = gc.game_reference;
 		Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
 		FloodgateApi floodgateapi = FloodgateApi.getInstance();
 		gg.litestrike.game.Team players_team = teams.get_team(p);
@@ -79,7 +81,7 @@ public class ScoreboardController {
 
 		// Bedrock scoreboard
 		if (floodgateapi.isFloodgatePlayer(p.getUniqueId())) {
-			new BedrockScoreboard(p, players_team, teams, game_id);
+			new BedrockScoreboard(p, players_team, teams, game_id, gc);
 			return;
 		}
 
@@ -177,11 +179,11 @@ public class ScoreboardController {
 
 	}
 
-	public static void render_bomb_display() {
-		Teams t = Litestrike.getInstance().game_controller().teams;
+	public static void render_bomb_display(GameController gc) {
+		Teams t = gc.teams;
 		FloodgateApi floodgateapi = FloodgateApi.getInstance();
-		Bomb b = Litestrike.getInstance().game_controller().bomb;
-		for (Player p : Bukkit.getOnlinePlayers()) {
+		Bomb b = gc.bomb;
+		for (Player p : gc.teams.get_participants()) {
 			Team bomb_loc = p.getScoreboard().getTeam("bomb_loc");
 			gg.litestrike.game.Team players_team = t.get_team(p);
 			if (players_team == gg.litestrike.game.Team.Breaker) {
@@ -219,11 +221,10 @@ public class ScoreboardController {
 		}
 	}
 
-	public static void set_win_display() {
-		GameController gc = Litestrike.getInstance().game_controller();
+	public static void set_win_display(GameController gc) {
 		Component placer_text = text(render_win_display(gc.placer_wins_amt));
 		Component breaker_text = text(render_win_display(gc.breaker_wins_amt));
-		for (Player p : Bukkit.getServer().getOnlinePlayers()) {
+		for (Player p : gc.teams.get_participants()) {
 			Team breakers = p.getScoreboard().getTeam("wins_breakers");
 			Team placers = p.getScoreboard().getTeam("wins_placers");
 			if (breakers == null || placers == null) {
@@ -280,7 +281,7 @@ public class ScoreboardController {
 }
 
 class BedrockScoreboard {
-	public BedrockScoreboard(Player p, gg.litestrike.game.Team t, Teams teams, int game_id) {
+	public BedrockScoreboard(Player p, gg.litestrike.game.Team t, Teams teams, int game_id, GameController game) {
 		Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
 
 		Component title = text("LITESTRIKE").color(NamedTextColor.GREEN).decoration(TextDecoration.BOLD, true)
@@ -363,13 +364,12 @@ class BedrockScoreboard {
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller();
-				if (gc == null) {
+				if (!Litestrike.getInstance().games.contains(game)) {
 					cancel();
 					return;
 				}
 
-				List<gg.litestrike.game.Team> wins = gc.round_results;
+				List<gg.litestrike.game.Team> wins = game.round_results;
 				int placer_wins_amt = 0;
 				int breaker_wins_amt = 0;
 				for (gg.litestrike.game.Team w : wins) {
@@ -380,7 +380,7 @@ class BedrockScoreboard {
 					}
 				}
 
-				PlayerData pd = gc.playerDataManager.get(p);
+				PlayerData pd = game.playerDataManager.get(p);
 				obj.getScore("9").customName(Component.translatable("crystalized.game.generic.money")
 						.append(text(": "))
 						.append(text(pd.getMoney()).color(TextColor.color(0x0ab1c4)))

@@ -60,9 +60,9 @@ public interface Bomb {
 		return item;
 	}
 
-	public static void give_bomb(Player inv) {
+	public static void give_bomb(GameController gc, Player inv) {
 		// some sanity checks
-		Bomb b = Litestrike.getInstance().game_controller().bomb;
+		Bomb b = gc.bomb;
 		if (b instanceof InvItemBomb || b instanceof PlacedBomb) {
 			// bomb was in a invalid state
 			Bukkit.getLogger().severe("ERROR: bomb got given while already placed or in inv. Check the Bomb Logic!");
@@ -74,7 +74,7 @@ public interface Bomb {
 		if (b != null) {
 			b.remove();
 		}
-		Litestrike.getInstance().game_controller().bomb = new InvItemBomb(inv);
+		gc.bomb = new InvItemBomb(inv);
 	}
 
 	public static String get_arrow(Player p, Location loc2) {

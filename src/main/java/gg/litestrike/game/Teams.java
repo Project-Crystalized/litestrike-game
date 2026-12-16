@@ -105,7 +105,7 @@ public class Teams {
 
 	private List<String> generate_fair_teams(List<String> pool) {
 		List<String> best_team = Litestrike.getInstance().party_manager.generate_teams(pool);
-		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data();
+		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data(null);
 
 		if (Litestrike.getInstance().gameConfig.ranked) {
 			int best_diff_score = get_diff_score(best_team, player_ranks);

@@ -44,6 +44,7 @@ public class Shop {
 	private static final String SHOP_BACKGROUND_DEFAULT = "\uA001";
 	private static final String SHOP_BACKGROUND_GENERIC = "\uA016";
 
+	private final GameController game;
 	public Inventory currentView;
 	public String player;
 	public Player p;
@@ -53,13 +54,14 @@ public class Shop {
 	public HashMap<LSItem, Integer> consAndAmmoCount = new HashMap<>();
 	public List<LSItem> shopLog;
 
-	public Shop(Player p) {
+	public Shop(GameController game, Player p) {
+		this.game = game;
 		if (p == null) {
 			Bukkit.getLogger().severe("tried to create a shop with a null player, continueing");
 			return;
 		}
 
-		Litestrike.getInstance().game_controller().shopList.put(p.getName(), this);
+		game.shopList.put(p.getName(), this);
 		this.p = p;
 		player = p.getName();
 		shopBackground = getShopBackground(p);
@@ -81,7 +83,7 @@ public class Shop {
 	}
 
 	private Component title(Player p) {
-		PlayerData pd = Litestrike.getInstance().game_controller().playerDataManager.get(p);
+		PlayerData pd = game.playerDataManager.get(p);
 		return Component.text("\uA000" + shopBackground + "\uE104" + pd.getMoney()).color(WHITE);
 	}
 
@@ -93,7 +95,7 @@ public class Shop {
 				continue;
 			}
 			if (item.categ == ItemCategory.Defuser
-					&& Litestrike.getInstance().game_controller().teams.get_team(p) != Team.Breaker) {
+					&& game.teams.get_team(p) != Team.Breaker) {
 				continue;
 			}
 			currentView.setItem(item.slot, item.buildDisplayItem(player));
@@ -102,13 +104,13 @@ public class Shop {
 
 	private void openBedrockShop(boolean isSelling) {
 		FloodgatePlayer fp = FloodgateApi.getInstance().getPlayer(p.getUniqueId());
-		PlayerData pd = Litestrike.getInstance().game_controller().playerDataManager.get(p);
+		PlayerData pd = game.playerDataManager.get(p);
 		List<LSItem> items = new ArrayList<>();
 		for (JsonElement a : LSItem.shopBedrockOrder) {
 			LSItem lsitem = LSItem.getLsItem(a.getAsString());
 			if (lsitem == null) continue;
 			if (lsitem.slot != null) {
-				if (Litestrike.getInstance().game_controller().teams.get_team(p) == Team.Placer && lsitem.categ.equals(ItemCategory.Defuser)) {
+				if (game.teams.get_team(p) == Team.Placer && lsitem.categ.equals(ItemCategory.Defuser)) {
 					continue;
 				}
 				items.add(lsitem);
@@ -162,7 +164,7 @@ public class Shop {
 
 				//underdog sword shit
 				if (i.key.equals("underdog_sword")) {
-					GameController gc = Litestrike.getInstance().game_controller();
+					GameController gc = game;
 					int rounds_down = 0;
 					if (gc.teams.get_team(p) == Team.Breaker) {
 						rounds_down = gc.placer_wins_amt - gc.breaker_wins_amt;
@@ -192,7 +194,7 @@ public class Shop {
 				openBedrockShop(!isSelling);
 			} else {
 				LSItem i = items.get(response.clickedButtonId() - 2);
-				GameController gc = Litestrike.getInstance().game_controller();
+				GameController gc = game;
 				Bukkit.getLogger().info("Tried to buy" + i.key + "|" + response.clickedButtonId());
 				if (isSelling) {
 					ShopListener.undoBuy(i.item, p, i.slot);
@@ -225,8 +227,7 @@ public class Shop {
 	}
 
 	// this is called once in next_round()
-	public static void giveShop_and_update() {
-		GameController gc = Litestrike.getInstance().game_controller();
+	public static void giveShop_and_update(GameController gc) {
 		for (Player p : gc.teams.get_all_players()) {
 			gc.getShop(p).shopLog.add(null);
 			gc.getShop(p).update_shop();
@@ -246,8 +247,7 @@ public class Shop {
 		}
 	}
 
-	public static void giveDefaultArmor(Player p) {
-		GameController gc = Litestrike.getInstance().game_controller();
+	public static void giveDefaultArmor(GameController gc, Player p) {
 		PlayerInventory inv = p.getInventory();
 		ItemStack arrows_item = new ItemStack(Material.ARROW, 6);
 
@@ -339,9 +339,9 @@ public class Shop {
 		return -1;
 	}
 
-	public static void removeShop(Player p) {
+	public static void removeShop(GameController gc, Player p) {
 		Inventory inv = p.getInventory();
-		Shop s = Litestrike.getInstance().game_controller().getShop(p);
+		Shop s = gc.getShop(p);
 		for (int i = 0; i <= 40; i++) {
 			if (inv.getItem(i) == null) {
 				continue;
@@ -361,7 +361,7 @@ public class Shop {
 		currentEquip.clear();
 		currentEquip.put(LSItem.ItemCategory.Melee, LSItem.shopItems.get(2));
 		currentEquip.put(LSItem.ItemCategory.Range, LSItem.shopItems.get(4));
-		if (Litestrike.getInstance().game_controller().teams.get_team(p) == Team.Placer) {
+		if (game.teams.get_team(p) == Team.Placer) {
 			currentEquip.put(LSItem.ItemCategory.Armor, LSItem.shopItems.get(7));
 		} else {
 			currentEquip.put(LSItem.ItemCategory.Armor, LSItem.shopItems.get(6));

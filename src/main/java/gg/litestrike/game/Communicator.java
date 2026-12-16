@@ -211,8 +211,8 @@ public class Communicator implements Listener {
 		return catNearby && p.isInRain();
 	}
 
-	public static void giveRadio() {
-		for (Player p : Litestrike.getInstance().game_controller().teams.get_all_players()) {
+	public static void giveRadio(GameController gc) {
+		for (Player p : gc.teams.get_all_players()) {
 			ItemStack radio = new ItemStack(Material.PITCHER_POD, 1);
 			ItemMeta meta = radio.getItemMeta();
 			meta.displayName(

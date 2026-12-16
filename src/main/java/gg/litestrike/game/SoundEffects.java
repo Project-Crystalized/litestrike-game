@@ -203,9 +203,9 @@ public class SoundEffects {
 		}.runTaskTimer(Litestrike.getInstance(), 1, 1);
 	}
 
-	public static void round_end_sound(Team winner) {
-		for (Player p : Bukkit.getOnlinePlayers()) {
-			Team player_team = Litestrike.getInstance().game_controller().teams.get_team(p);
+	public static void round_end_sound(GameController gc, Team winner) {
+		for (Player p : gc.teams.get_participants()) {
+			Team player_team = gc.teams.get_team(p);
 			if (player_team == null || player_team == winner) {
 				p.playSound(Sound.sound(Key.key("crystalized:effect.ls_game_won"), AMBIENT, 50, 1));
 			} else {

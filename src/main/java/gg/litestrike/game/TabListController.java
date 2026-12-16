@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 
 class TabListController {
+	private final GameController game;
+
 	private static final Component TAB_HEADER = text("LITESTRIKE").color(NamedTextColor.GREEN)
 			.decoration(TextDecoration.BOLD, true).append(text(" \uE100").color(NamedTextColor.WHITE));
 	private static final Component FOOTER_PREFIX = text("")
@@ -31,23 +33,23 @@ class TabListController {
 	private static final Component FOOTER_SUFFIX = text("\n---------------------------------------------------\n")
 			.color(NamedTextColor.GRAY);
 
-	public TabListController() {
+	public TabListController(GameController game) {
+		this.game = game;
 
 		new BukkitRunnable() {
 			@Override
 			public void run() {
-				GameController gc = Litestrike.getInstance().game_controller();
-				if (gc == null) {
+				if (!Litestrike.getInstance().games.contains(game)) {
 					cancel();
 					return;
 				}
 
-				Map<Team, List<Component>> rowsByTeam = getPlayerStatRows(gc);
-				for (Player p : Bukkit.getOnlinePlayers()) {
-					p.sendPlayerListFooter(getPlayerListFooter(gc.teams.get_team(p), rowsByTeam));
+				Map<Team, List<Component>> rowsByTeam = getPlayerStatRows(game);
+				for (Player p : game.teams.get_participants()) {
+					p.sendPlayerListFooter(getPlayerListFooter(game.teams.get_team(p), rowsByTeam));
 					p.sendPlayerListHeader(TAB_HEADER);
 
-					for (Player entry : Bukkit.getOnlinePlayers()) {
+					for (Player entry : game.teams.get_participants()) {
 						p.unlistPlayer(entry);
 					}
 				}

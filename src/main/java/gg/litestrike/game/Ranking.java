@@ -47,7 +47,7 @@ public class Ranking {
 	}
 
 	public static List<RpChange> do_ranking(Team winner_team, GameController gc) {
-		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data();
+		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data(gc);
 		List<RpChange> changes = new ArrayList<>();
 
 		for (PlayerRankedData prd : player_ranks) {
@@ -282,9 +282,8 @@ class PlayerRankedData {
 		}
 	}
 
-	public static List<PlayerRankedData> load_player_data() {
+	public static List<PlayerRankedData> load_player_data(GameController gc) {
 		List<PlayerRankedData> player_ranks = new ArrayList<>();
-		GameController gc = Litestrike.getInstance().game_controller();
 		List<UUID> player_ids = new ArrayList<>();
 		if (gc == null) {
 			// this is called at the beginning before gamecontroller is created, to make
