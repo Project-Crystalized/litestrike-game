@@ -92,7 +92,12 @@ public class QueueSystem implements PluginMessageListener {
 			return false;
 		}
 
-		ls.games.add(new GameController(ls.map_registry.active(), roster));
+		MapData map = ls.map_registry.find_free_map();
+		if (map == null) {
+			return false;
+		}
+
+		ls.games.add(new GameController(map, roster));
 		Bukkit.getLogger().info("A GAME is starting!");
 		SoundEffects.game_start(Audience.audience(roster));
 

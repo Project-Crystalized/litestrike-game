@@ -50,9 +50,6 @@ import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
 import java.util.List;
 
 public class PlayerListener implements Listener {
-	public static boolean modify_map_enabled = false;
-
-
 
 	@EventHandler
 	public void onPlayerLogin(PlayerConnectionValidateLoginEvent event) {
@@ -168,7 +165,8 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onBlockBreak(BlockBreakEvent event) {
-		if (PlayerListener.modify_map_enabled) {
+		MapData md = Litestrike.getInstance().map_registry.byWorld(event.getBlock().getWorld());
+		if (md != null && md.modify_map_enabled) {
 			event.setCancelled(false);
 			return;
 		}
@@ -177,7 +175,8 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onHangingBreak(HangingBreakByEntityEvent event) {
-		if (PlayerListener.modify_map_enabled) {
+		MapData md = Litestrike.getInstance().map_registry.byWorld(event.getEntity().getWorld());
+		if (md != null && md.modify_map_enabled) {
 			event.setCancelled(false);
 			return;
 		}
@@ -251,7 +250,8 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onDamage(EntityDamageEvent e) {
 		GameController gc = Litestrike.getInstance().game_in(e.getEntity().getWorld());
-		if (PlayerListener.modify_map_enabled) {
+		MapData md = Litestrike.getInstance().map_registry.byWorld(e.getEntity().getWorld());
+		if (md != null && md.modify_map_enabled) {
 			if (e.getEntity() instanceof Player) {
 				e.setCancelled(true);
 			}

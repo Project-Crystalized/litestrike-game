@@ -123,6 +123,15 @@ public class MapRegistry {
 		return null;
 	}
 
+	public MapData byWorld(World world) {
+		for (MapData md : maps) {
+			if (md.world == world) {
+				return md;
+			}
+		}
+		return null;
+	}
+
 	public MapData active() {
 		return maps.get(map_cursor);
 	}
@@ -131,14 +140,29 @@ public class MapRegistry {
 		map_cursor = maps.indexOf(md);
 	}
 
+	// returns the next enabled map that is not currently hosting a game
+	public MapData find_free_map() {
+		for (int i = 0; i < maps.size(); i++) {
+			MapData candidate = maps.get((map_cursor + i) % maps.size());
+			if (candidate.enabled && !is_in_use(candidate)) {
+				return candidate;
+			}
+		}
+		return null;
+	}
+
 	public void selectNext() {
 		for (int i = 1; i <= maps.size(); i++) {
 			MapData candidate = maps.get((map_cursor + i) % maps.size());
-			if (candidate.enabled) {
+			if (candidate.enabled && !is_in_use(candidate)) {
 				setActive(candidate);
 				return;
 			}
 		}
-		// all maps are disabled: keep the current one so the server never gets stuck
+		// all maps are disabled or in use: keep the current one so the server never gets stuck
+	}
+
+	private boolean is_in_use(MapData md) {
+		return Litestrike.getInstance() != null && Litestrike.getInstance().game_in(md.world) != null;
 	}
 }

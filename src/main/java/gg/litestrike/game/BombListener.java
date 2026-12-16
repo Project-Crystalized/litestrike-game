@@ -287,12 +287,11 @@ public class BombListener implements Listener {
 	}
 
 	public void onInteractPlacing(PlayerInteractEvent e) {
-		if (!PlayerListener.modify_map_enabled
+		GameController gc = game;
+		if (!gc.map.modify_map_enabled
 				&& e.getClickedBlock() != null && isInteractable(e.getClickedBlock().getType())) {
 			e.setCancelled(true);
 		}
-
-		GameController gc = game;
 		ItemStack held_item_main = e.getPlayer().getInventory().getItemInMainHand();
 		ItemStack held_item_off = e.getPlayer().getInventory().getItemInOffHand();
 
@@ -530,7 +529,8 @@ class BombEventListener implements Listener {
 			return;
 		}
 
-		if (!PlayerListener.modify_map_enabled
+		MapData md = Litestrike.getInstance().map_registry.byWorld(e.getPlayer().getWorld());
+		if ((md == null || !md.modify_map_enabled)
 				&& e.getClickedBlock() != null && BombListener.isInteractable(e.getClickedBlock().getType())) {
 			e.setCancelled(true);
 		}

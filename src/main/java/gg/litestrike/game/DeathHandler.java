@@ -174,7 +174,8 @@ public class DeathHandler implements Listener {
 	public void onEntityDamage(EntityDamageEvent e) {
 		GameController gc = Litestrike.getInstance().game_in(e.getEntity().getWorld());
 		if (gc == null) {
-			if (PlayerListener.modify_map_enabled && !(e.getEntity() instanceof Player)) {
+			MapData md = Litestrike.getInstance().map_registry.byWorld(e.getEntity().getWorld());
+			if (md != null && md.modify_map_enabled && !(e.getEntity() instanceof Player)) {
 				return;
 			}
 			e.setCancelled(true);

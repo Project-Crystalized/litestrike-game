@@ -125,16 +125,17 @@ public class DebugCommands {
 	private int run_modify_map(CommandContext<CommandSourceStack> context) {
 		CommandSender commandSender = context.getSource().getSender();
 		String state = context.getArgument("state", String.class);
+		MapData md = Litestrike.getInstance().map_registry.active();
 		switch (state) {
 			case "enable" -> {
-				PlayerListener.modify_map_enabled = true;
-				commandSender.sendMessage("Map modification enabled: block breaking, container "
+				md.modify_map_enabled = true;
+				commandSender.sendMessage("Map modification enabled for \"" + md.map_name + "\": block breaking, container "
 						+ "use, and damage to non-player entities (armor stands, paintings, ...) are "
-						+ "allowed until the next game starts or you run /litestrike modifymap disable.");
+						+ "allowed until the next game starts on that map or you run /litestrike modifymap disable.");
 			}
 			case "disable" -> {
-				PlayerListener.modify_map_enabled = false;
-				commandSender.sendMessage("Map modification disabled: block breaking, container "
+				md.modify_map_enabled = false;
+				commandSender.sendMessage("Map modification disabled for \"" + md.map_name + "\": block breaking, container "
 						+ "use, and entity damage are protected again.");
 			}
 			default -> {
@@ -214,6 +215,12 @@ public class DebugCommands {
 					+ md.world.getName() + " -> \"" + md.map_name + "\"";
 			if (registry.active() == md) {
 				line += " (active)";
+			}
+			if (Litestrike.getInstance().game_in(md.world) != null) {
+				line += " (in use)";
+			}
+			if (md.modify_map_enabled) {
+				line += " (modify enabled)";
 			}
 			commandSender.sendMessage(
 					Component.text(line, md.enabled ? NamedTextColor.GREEN : NamedTextColor.RED));

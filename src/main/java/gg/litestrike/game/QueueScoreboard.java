@@ -46,7 +46,7 @@ public class QueueScoreboard {
 
 		obj.getScore("2").setScore(2);
 		obj.getScore("2")
-				.customName(text("" + Litestrike.getInstance().map_registry.active().map_name)
+				.customName(text(next_map_name())
 						.color(NamedTextColor.DARK_PURPLE));
 
 		obj.getScore("1").setScore(1);
@@ -70,7 +70,14 @@ public class QueueScoreboard {
 	public void update_player_count() {
 		sb.getTeam("player_count")
 				.prefix(text("" + QueueSystem.people_in_que() + " / " + Litestrike.getInstance().gameConfig.playersToStart));
-		obj.getScore("2").customName(text("" + Litestrike.getInstance().map_registry.active().map_name)
-				.color(NamedTextColor.DARK_PURPLE));
+		obj.getScore("2").customName(text(next_map_name()).color(NamedTextColor.DARK_PURPLE));
+	}
+
+	private static String next_map_name() {
+		MapData md = Litestrike.getInstance().map_registry.find_free_map();
+		if (md == null) {
+			md = Litestrike.getInstance().map_registry.active();
+		}
+		return md.map_name;
 	}
 }

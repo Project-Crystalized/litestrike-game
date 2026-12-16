@@ -106,7 +106,7 @@ public class GameController {
 		this.bombListener = new BombListener(this);
 		this.bbd = new BossBarDisplay(this);
 		this.communicator = new Communicator(this);
-		PlayerListener.modify_map_enabled = false;
+		map.modify_map_enabled = false;
 		Bukkit.getLogger().info("Starting game with game_id: " + game_reference + " on map " + map.map_name
 				+ " (world " + map.world.getName() + ")");
 		for (Player player : teams.get_all_players()) {

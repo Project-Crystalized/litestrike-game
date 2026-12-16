@@ -39,6 +39,9 @@ public class MapData implements Listener {
 	// false = out of the rotation, admins toggle it via /litestrike map
 	public boolean enabled = true;
 
+	// allows map editing (block breaking, container use, non-player damage) on this map
+	public boolean modify_map_enabled = false;
+
 	// toggelable map-specific features
 	public MapFeatures map_features;
 
