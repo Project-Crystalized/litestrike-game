@@ -29,7 +29,14 @@ public class ShopListener implements Listener {
 		if (event.getAction() == RIGHT_CLICK_AIR || event.getAction() == RIGHT_CLICK_BLOCK) {
 			Player p = event.getPlayer();
 			if (p.getInventory().getItemInMainHand().getType() == Material.EMERALD) {
-				Shop s = Litestrike.getInstance().game_controller().getShop(p);
+				GameController gc = Litestrike.getInstance().game_of(p);
+				if (gc == null) {
+					return;
+				}
+				Shop s = gc.getShop(p);
+				if (s == null) {
+					return;
+				}
 				s.open_shop();
 			}
 		}
@@ -37,11 +44,13 @@ public class ShopListener implements Listener {
 
 	@EventHandler
 	public void buyItem(InventoryClickEvent event) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		if (!(event.getWhoClicked() instanceof Player p)) {
+			return;
+		}
+		GameController gc = Litestrike.getInstance().game_of(p);
 		if (gc == null || gc.round_state != GameController.RoundState.PreRound) {
 			return;
 		}
-		Player p = (Player) event.getWhoClicked();
 		Shop s = gc.getShop(p);
 		if (s == null) {
 			return;
@@ -53,7 +62,7 @@ public class ShopListener implements Listener {
 		event.setCancelled(true);
 
 		if (event.isRightClick()) {
-			undoBuy(event.getCurrentItem(), (Player) event.getWhoClicked(), event.getSlot());
+			undoBuy(event.getCurrentItem(), p, event.getSlot(), gc);
 			return;
 		}
 
@@ -63,7 +72,7 @@ public class ShopListener implements Listener {
 	@EventHandler
 	public void onItemPickup(EntityPickupItemEvent e) {
 		if (e.getEntity() instanceof Player p) {
-			GameController gc = Litestrike.getInstance().game_controller();
+			GameController gc = Litestrike.getInstance().game_of(p);
 			if (gc == null) {
 				return;
 			}
@@ -154,7 +163,7 @@ public class ShopListener implements Listener {
 		} else {
 			// underdog
 			if (LSItem.is_underdog_sword(clicked_item.item)) {
-				p.getInventory().addItem(LSItem.do_underdog_sword(gc.teams.get_team(p)));
+				p.getInventory().addItem(LSItem.do_underdog_sword(gc, gc.teams.get_team(p)));
 			} else {
 				// Code for apples was here before, moved up before money deduction to ensure it
 				// ain't stolen.
@@ -182,9 +191,8 @@ public class ShopListener implements Listener {
 		}
 	}
 
-	public static void undoBuy(ItemStack item, Player p, int slot) {
-		Shop s = Litestrike.getInstance().game_controller().getShop(p);
-		GameController gc = Litestrike.getInstance().game_controller();
+	public static void undoBuy(ItemStack item, Player p, int slot, GameController gc) {
+		Shop s = gc.getShop(p);
 		LSItem lsitem = null;
 
 		for (LSItem lsi : LSItem.shopItems) {
@@ -223,7 +231,7 @@ public class ShopListener implements Listener {
 			}
 			s.currentEquip.replace(lsitem.categ, s.previousEquip.get(lsitem.categ));
 			if (LSItem.is_underdog_sword(s.previousEquip.get(lsitem.categ).item)) {
-				inv.setItem(invSlot, LSItem.do_underdog_sword(gc.teams.get_team(p)));
+				inv.setItem(invSlot, LSItem.do_underdog_sword(gc, gc.teams.get_team(p)));
 			} else {
 				// Also made sure this is cloning as well, to prevent potential arrow over
 				// writting due to this

@@ -37,7 +37,10 @@ public class DeathHandler implements Listener {
 			return;
 		}
 		Player p = e.getPlayer();
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_of(p);
+		if (gc == null) {
+			return;
+		}
 
 		if (e.getDamageSource().getDamageType() == DamageType.EXPLOSION) {
 			p.getWorld().spawnParticle(SOUL_FIRE_FLAME, p.getLocation().add(0, 1, 0), 80, 1, 1, 1);
@@ -58,14 +61,14 @@ public class DeathHandler implements Listener {
 			// this might still be null!
 		}
 
-		awardKill(p, killer, get_death_icon(e.getDamageSource().getDamageType(), killer));
+		awardKill(p, killer, get_death_icon(e.getDamageSource().getDamageType(), killer), gc);
 
 		gc.getShop(p).resetEquip();
 		gc.getShop(p).resetEquipCounters();
 	}
 
 	public static void handleCombatLogout(Player p) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_of(p);
 		if (gc == null || gc.round_state != GameController.RoundState.Running) {
 			return;
 		}
@@ -93,15 +96,14 @@ public class DeathHandler implements Listener {
 			return;
 		}
 
-		awardKill(p, killer, text(" \uE103 "));
+		awardKill(p, killer, text(" \uE103 "), gc);
 		pd.assist_list.clear();
 		pd.ldt.clear_damager();
 	}
 
-	private static void awardKill(Player p, Player killer, Component icon) {
-		GameController gc = Litestrike.getInstance().game_controller();
-		send_death_message(p, killer, icon);
-		log_death_message(p, killer);
+	private static void awardKill(Player p, Player killer, Component icon, GameController gc) {
+		send_death_message(p, killer, icon, gc);
+		log_death_message(p, killer, gc);
 
 		// give death/kill and money
 		gc.playerDataManager.get(p).deaths += 1;
@@ -114,7 +116,7 @@ public class DeathHandler implements Listener {
 							.color(Teams.get_team_color(gc.teams.get_team(killer))));
 		}
 
-		List<Player> assisters = get_assisters(p);
+		List<Player> assisters = get_assisters(p, gc);
 		assisters.remove(killer);
 		for (Player assister : assisters) {
 			gc.playerDataManager.get(assister).assists += 1;
@@ -131,20 +133,20 @@ public class DeathHandler implements Listener {
 		if (killer != null) {
 			int streak = gc.playerDataManager.get(killer).killsThisRound;
 			if (streak == 4) {
-				Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(
+				Audience.audience(gc.teams.get_participants()).sendMessage(
 						text(killer.getName()).color(Teams.get_team_color(gc.teams.get_team(killer)))
 								.append(text(" is on a ").color(Litestrike.YELLOW))
 								.append(text("RAMPAGE").color(RED).decoration(BOLD, true))
 								.append(text("! (4 kills this round)").color(Litestrike.YELLOW)));
 			} else if (streak >= 5) {
-				Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(
+				Audience.audience(gc.teams.get_participants()).sendMessage(
 						text(killer.getName()).color(Teams.get_team_color(gc.teams.get_team(killer)))
 								.append(text(" is ").color(Litestrike.YELLOW))
 								.append(text("LEGENDARY").color(TextColor.color(0xb02ae2)).decoration(BOLD, true))
 								.append(text("! (" + streak + " kills this round)").color(Litestrike.YELLOW)));
 			}
 		}
-		for (Player player : Bukkit.getOnlinePlayers()) {
+		for (Player player : gc.teams.get_participants()) {
 			if (player.equals(killer)) {
 				SoundEffects.killStreakSound(player, gc.playerDataManager.get(killer).killsThisRound);
 			} else if (gc.teams.get_team(player) == killed_team) {
@@ -155,8 +157,7 @@ public class DeathHandler implements Listener {
 		}
 	}
 
-	private static List<Player> get_assisters(Player p) {
-		GameController gc = Litestrike.getInstance().game_controller();
+	private static List<Player> get_assisters(Player p, GameController gc) {
 		List<Player> assiters = new ArrayList<>();
 		for (PlayerData pd : gc.playerDataManager.getAll()) {
 			if (pd.assist_list.get(p) != null && pd.assist_list.get(p) > 3.9) {
@@ -171,7 +172,7 @@ public class DeathHandler implements Listener {
 
 	@EventHandler
 	public void onEntityDamage(EntityDamageEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_in(e.getEntity().getWorld());
 		if (gc == null) {
 			if (PlayerListener.modify_map_enabled && !(e.getEntity() instanceof Player)) {
 				return;
@@ -224,8 +225,7 @@ public class DeathHandler implements Listener {
 		}
 	}
 
-	private static void log_death_message(Player p, Player killer) {
-		GameController gc = Litestrike.getInstance().game_controller();
+	private static void log_death_message(Player p, Player killer, GameController gc) {
 		String log_msg = p.getName() + "(" + gc.teams.get_team(p) + ") was killed by ";
 		if (killer != null) {
 			log_msg = log_msg + killer.getName() + "(" + gc.teams.get_team(killer) + ")";
@@ -235,8 +235,7 @@ public class DeathHandler implements Listener {
 
 	private static final Component death_prefix = text("[\uE103]");
 
-	private static void send_death_message(Player p, Player killer, Component icon) {
-		GameController gc = Litestrike.getInstance().game_controller();
+	private static void send_death_message(Player p, Player killer, Component icon, GameController gc) {
 		Component player_name = text(p.getName()).color(Teams.get_team_color(gc.teams.get_team(p)));
 		Component death_message = text("  ");
 
@@ -247,6 +246,6 @@ public class DeathHandler implements Listener {
 
 		death_message = death_message.append(icon).append(player_name);
 
-		Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(death_prefix.append(death_message));
+		Audience.audience(gc.teams.get_participants()).sendMessage(death_prefix.append(death_message));
 	}
 }

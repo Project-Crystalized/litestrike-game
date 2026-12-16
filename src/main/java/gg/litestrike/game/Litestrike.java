@@ -24,8 +24,8 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.jspecify.annotations.NonNull;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
 
 enum Team {
@@ -37,7 +37,7 @@ enum Team {
 public final class Litestrike extends JavaPlugin implements PluginMessageListener {
 
 	public MapRegistry map_registry;
-	public final List<GameController> games = new ArrayList<>();
+	public final List<GameController> games = new CopyOnWriteArrayList<>();
 
 	public PartyManager party_manager = new PartyManager();
 

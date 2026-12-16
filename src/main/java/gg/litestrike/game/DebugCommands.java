@@ -196,7 +196,7 @@ public class DebugCommands {
 		}
 		Litestrike ls = Litestrike.getInstance();
 		ls.map_registry.setActive(md);
-		if (ls.game_controller() == null) {
+		if (ls.games.isEmpty()) {
 			for (Player p : Bukkit.getOnlinePlayers()) {
 				p.teleport(md.get_queue_spawn(md.world));
 			}
@@ -244,7 +244,7 @@ public class DebugCommands {
 		md.enabled = enable;
 		String reply = "Map \"" + md.map_name + "\" (world " + world + ") is now "
 				+ (enable ? "enabled and in the rotation" : "disabled and out of the rotation");
-		if (!enable && registry.active() == md && Litestrike.getInstance().game_controller() == null) {
+		if (!enable && registry.active() == md && Litestrike.getInstance().games.isEmpty()) {
 			registry.selectNext();
 			MapData next = registry.active();
 			reply += ". The next game runs on \"" + next.map_name + "\" (world " + next.world.getName() + ")";
@@ -263,14 +263,14 @@ public class DebugCommands {
 
 		String party_info = Litestrike.getInstance().party_manager.print_partys();
 		Audience.audience(Bukkit.getOnlinePlayers()).sendMessage(Component.text(party_info));
-		if (Litestrike.getInstance().game_controller() == null) {
-			commandSender.sendMessage("Error, can only get player_data if a game is currently running.");
-			return Command.SINGLE_SUCCESS;
-		}
-
 		try {
 			Player p = Bukkit.getPlayer(context.getArgument("player", String.class));
-			PlayerData pd = Litestrike.getInstance().game_controller().playerDataManager.get(p);
+			GameController gc = p != null ? Litestrike.getInstance().game_of(p) : null;
+			if (gc == null) {
+				commandSender.sendMessage("Error, can only get player_data if a game is currently running.");
+				return Command.SINGLE_SUCCESS;
+			}
+			PlayerData pd = gc.playerDataManager.get(p);
 
 			commandSender.sendMessage(pd.toString());
 		} catch (Exception e) {

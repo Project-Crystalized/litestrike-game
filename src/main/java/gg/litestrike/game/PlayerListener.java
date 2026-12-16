@@ -52,7 +52,6 @@ import java.util.List;
 public class PlayerListener implements Listener {
 	public static boolean modify_map_enabled = false;
 
-	private LSChatRenderer chat_renderer = new LSChatRenderer();
 
 
 	@EventHandler
@@ -64,7 +63,7 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onPlayerJump(PlayerJumpEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
 		if (gc == null) {
 			return;
 		}
@@ -77,7 +76,7 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onPLayerQuit(PlayerQuitEvent e) {
 		e.quitMessage(text(""));
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
 		if (gc == null) {
 			return;
 		}
@@ -101,7 +100,10 @@ public class PlayerListener implements Listener {
 	public void onPlayerJoin(PlayerJoinEvent event) {
 		event.joinMessage(text(""));
 		Player p = event.getPlayer();
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_of(p);
+		if (gc == null && Litestrike.getInstance().games.size() == 1) {
+			gc = Litestrike.getInstance().games.get(0);
+		}
 		MapData md = gc != null ? gc.map : Litestrike.getInstance().map_registry.active();
 
 		p.teleport(md.get_queue_spawn(md.world));
@@ -189,13 +191,14 @@ public class PlayerListener implements Listener {
 			return;
 		}
 
-		if (e.getItem() != null && e.getItem().getType() == Material.POTION
-				&& Litestrike.getInstance().game_controller().round_state == GameController.RoundState.PreRound) {
+		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
+		if (gc != null && e.getItem() != null && e.getItem().getType() == Material.POTION
+				&& gc.round_state == GameController.RoundState.PreRound) {
 			e.setCancelled(true);
 			return;
 		}
 
-		if (e.getItem() != null && e.getItem().getType() == Material.POTION) {
+		if (gc != null && e.getItem() != null && e.getItem().getType() == Material.POTION) {
 			PotionMeta pm = (PotionMeta) e.getItem().getItemMeta();
 			e.getPlayer().addPotionEffects(pm.getCustomEffects());
 			SoundEffects.potion_drink(e.getPlayer().getLocation());
@@ -225,7 +228,7 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void onChatEvent(AsyncChatEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
 		if (gc == null || gc.round_state == RoundState.GameFinished) {
 			return;
 		}
@@ -242,12 +245,12 @@ public class PlayerListener implements Listener {
 			}
 		}
 
-		e.renderer(ChatRenderer.viewerUnaware(chat_renderer));
+		e.renderer(ChatRenderer.viewerUnaware(new LSChatRenderer(gc)));
 	}
 
 	@EventHandler
 	public void onDamage(EntityDamageEvent e) {
-		GameController gc = Litestrike.getInstance().game_controller();
+		GameController gc = Litestrike.getInstance().game_in(e.getEntity().getWorld());
 		if (PlayerListener.modify_map_enabled) {
 			if (e.getEntity() instanceof Player) {
 				e.setCancelled(true);
@@ -298,7 +301,7 @@ public class PlayerListener implements Listener {
 			return;
 		}
 
-		PlayerData pd = Litestrike.getInstance().game_controller().playerDataManager.get((Player) source);
+		PlayerData pd = gc.playerDataManager.get((Player) source);
 		double health = ((Player) e.getEntity()).getHealth();
 		double absorption_damage_done = -e.getDamage(EntityDamageEvent.DamageModifier.ABSORPTION);
 		if (health - e.getFinalDamage() <= 0) {
@@ -331,9 +334,6 @@ public class PlayerListener implements Listener {
 		if (shootingEntity == null)
 			return;
 
-		GameController gc = Litestrike.getInstance().game_controller();
-		if (gc == null)
-			return;
 		if (!(event.getEntity() instanceof SpectralArrow locatingArrow)) {
 			return;
 		}
@@ -348,6 +348,10 @@ public class PlayerListener implements Listener {
 			return;
 		}
 		if (!(shootingEntity instanceof Player shooter)) {
+			return;
+		}
+		GameController gc = Litestrike.getInstance().game_of(shooter);
+		if (gc == null) {
 			return;
 		}
 		Location locatingArrowsLocation = locatingArrow.getLocation().clone();
@@ -453,10 +457,6 @@ public class PlayerListener implements Listener {
 	// short regeneration. the arrow deals no damage either way
 	@EventHandler
 	public void onHealingArrowHit(ProjectileHitEvent event) {
-		GameController gc = Litestrike.getInstance().game_controller();
-		if (gc == null) {
-			return;
-		}
 		if (!(event.getEntity() instanceof Arrow arrow)) {
 			return;
 		}
@@ -465,6 +465,10 @@ public class PlayerListener implements Listener {
 			return;
 		}
 		if (!(arrow.getShooter() instanceof Player shooter)) {
+			return;
+		}
+		GameController gc = Litestrike.getInstance().game_of(shooter);
+		if (gc == null) {
 			return;
 		}
 		Team shooter_team = gc.teams.get_team(shooter);
@@ -503,9 +507,16 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onBowShot(EntityShootBowEvent event) {
 		// count one shot per trigger pull (bow or crossbow) during rounds
-		if (Litestrike.getInstance().game_controller().round_state != RoundState.PreRound) {
+		GameController gc = Litestrike.getInstance().game_in(event.getEntity().getWorld());
+		if (gc == null) {
+			return;
+		}
+		if (gc.round_state != RoundState.PreRound) {
 			if (event.getEntity() instanceof Player p) {
-				Litestrike.getInstance().game_controller().playerDataManager.get(p).bow_shots += 1;
+				PlayerData pd = gc.playerDataManager.get(p);
+				if (pd != null) {
+					pd.bow_shots += 1;
+				}
 			}
 			return;
 		}
@@ -529,16 +540,23 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void loadCrossbow(EntityLoadCrossbowEvent event) {
-		if (Litestrike.getInstance().game_controller().round_state == RoundState.PreRound) {
+		GameController gc = Litestrike.getInstance().game_in(event.getEntity().getWorld());
+		if (gc != null && gc.round_state == RoundState.PreRound) {
 			event.setCancelled(true);
 		}
 	}
 }
 
 class LSChatRenderer implements ChatRenderer.ViewerUnaware {
+	private final GameController game;
+
+	public LSChatRenderer(GameController game) {
+		this.game = game;
+	}
+
 	@Override
 	public Component render(Player source, Component sourceDisplayName, Component message) {
-		Team t = Litestrike.getInstance().game_controller().teams.get_team(source);
+		Team t = game.teams.get_team(source);
 		TextColor color;
 		if (t == null || t == Team.Spectator) {
 			color = Teams.SPECTATOR_GREY;

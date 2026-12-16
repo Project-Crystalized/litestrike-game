@@ -18,6 +18,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import gg.litestrike.game.GameController;
 import gg.litestrike.game.Litestrike;
 import gg.litestrike.game.GameController.RoundState;
 
@@ -99,7 +100,8 @@ public class BigDoor implements Listener {
 		if (e.getClickedBlock() == null || e.getClickedBlock().getType() != Material.LEVER) {
 			return;
 		}
-		if (door_open || Litestrike.getInstance().game_controller().round_state != RoundState.Running) {
+		GameController gc = Litestrike.getInstance().game_in(world);
+		if (door_open || gc == null || gc.round_state != RoundState.Running) {
 			return;
 		}
 		open_door();

@@ -751,7 +751,7 @@ public class LSItem {
 	}
 
 	// this can handle null being passed in
-	public ItemStack buildDisplayItem(String p_name) {
+	public ItemStack buildDisplayItem(String p_name, GameController gc) {
 		if (price == null) {
 			return null;
 		}
@@ -773,7 +773,8 @@ public class LSItem {
 		if (Litestrike.getInstance().gameConfig.freeShop) {
 			lore.add(Component.text("FREE" + "\uE104").color(WHITE).decoration(TextDecoration.ITALIC, false));
 		} else {
-			if (p != null && (Litestrike.getInstance().game_controller().playerDataManager.get(p).getMoney() - price) >= 0) {
+			PlayerData pd = p != null ? gc.playerDataManager.get(p) : null;
+			if (pd != null && (pd.getMoney() - price) >= 0) {
 				lore.add(Component.text(price + "\uE104").color(WHITE).decoration(TextDecoration.ITALIC, false));
 			} else {
 				lore.add(Component.text(price + "\uE104").color(RED).decoration(TextDecoration.ITALIC, false));
@@ -786,7 +787,7 @@ public class LSItem {
 		displayItem.setItemMeta(meta);
 
 		if (is_underdog_sword(item)) {
-			displayItem = do_underdog_sword(p != null ? Litestrike.getInstance().game_controller().teams.get_team(p) : null);
+			displayItem = do_underdog_sword(gc, p != null ? gc.teams.get_team(p) : null);
 			ItemMeta dog_meta = displayItem.getItemMeta();
 			var dog_lore = dog_meta.lore();
 			dog_lore.addAll(lore);
@@ -821,8 +822,7 @@ public class LSItem {
 		return false;
 	}
 
-	public static ItemStack do_underdog_sword(Team t) {
-		GameController gc = Litestrike.getInstance().game_controller();
+	public static ItemStack do_underdog_sword(GameController gc, Team t) {
 		int rounds_down = 0;
 		if (t == Team.Breaker) {
 			rounds_down = gc.placer_wins_amt - gc.breaker_wins_amt;

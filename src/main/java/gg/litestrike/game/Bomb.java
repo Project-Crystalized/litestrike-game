@@ -121,13 +121,13 @@ public interface Bomb {
 class DroppedBomb implements Bomb {
 	Item item;
 
-	public DroppedBomb(Item item) {
+	public DroppedBomb(GameController game, Item item) {
 		this.item = item;
 
 		item.setGlowing(true);
 		item.setInvulnerable(true);
 
-		ProtocolLibLib.update_armor();
+		ProtocolLibLib.update_armor(game);
 	}
 
 	public String get_bomb_loc_string(Player p) {
@@ -168,7 +168,7 @@ class PlacedBomb implements Bomb {
 				.title(Component.translatable("crystalized.game.litestrike.bombplanted").color(Litestrike.YELLOW), text("")));
 		bomb_model.bomb_plant(block.getLocation(), bf);
 
-		ProtocolLibLib.update_armor();
+		ProtocolLibLib.update_armor(game);
 	}
 
 	public String get_bomb_loc_string(Player p) {
@@ -271,7 +271,7 @@ class InvItemBomb implements Bomb {
 		this.player = p;
 		player.getInventory().addItem(Bomb.bomb_item());
 
-		ProtocolLibLib.update_armor();
+		ProtocolLibLib.update_armor(game);
 	}
 
 	public String get_bomb_loc_string(Player p) {
@@ -294,6 +294,6 @@ class InvItemBomb implements Bomb {
 
 	public void drop_bomb(Item item) {
 		remove();
-		game.bomb = new DroppedBomb(item);
+		game.bomb = new DroppedBomb(game, item);
 	}
 }

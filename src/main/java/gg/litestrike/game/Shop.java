@@ -98,7 +98,7 @@ public class Shop {
 					&& game.teams.get_team(p) != Team.Breaker) {
 				continue;
 			}
-			currentView.setItem(item.slot, item.buildDisplayItem(player));
+			currentView.setItem(item.slot, item.buildDisplayItem(player, game));
 		}
 	}
 
@@ -197,7 +197,7 @@ public class Shop {
 				GameController gc = game;
 				Bukkit.getLogger().info("Tried to buy" + i.key + "|" + response.clickedButtonId());
 				if (isSelling) {
-					ShopListener.undoBuy(i.item, p, i.slot);
+					ShopListener.undoBuy(i.item, p, i.slot, gc);
 				} else {
 					ShopListener.buyItem(p, i.item, i.slot, gc, this);
 				}

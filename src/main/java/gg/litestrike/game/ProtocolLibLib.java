@@ -27,13 +27,14 @@ public class ProtocolLibLib implements PacketListener {
 		if(event.getPacketType() == PacketType.Play.Server.ENTITY_METADATA) {
 			event.markForReEncode(true);
 			WrapperPlayServerEntityMetadata metaWrapper = new WrapperPlayServerEntityMetadata(event);
-			GameController gc = Litestrike.getInstance().game_controller();
+			Player receiving_player = Bukkit.getPlayer(event.getUser().getUUID());
+			GameController gc = receiving_player != null ? Litestrike.getInstance().game_of(receiving_player) : null;
 			Player updated_player = get_player_by_entity_id(metaWrapper.getEntityId());
 			if (gc == null
 					|| updated_player == null) {
 				return;
 			}
-			Team receiving_player_team = gc.teams.get_team(event.getUser().getUUID());
+			Team receiving_player_team = gc.teams.get_team(receiving_player);
 			Team updated_player_team = gc.teams.get_team(updated_player);
 			if ((receiving_player_team != null) && (receiving_player_team != updated_player_team)) {
 				return;
@@ -47,11 +48,12 @@ public class ProtocolLibLib implements PacketListener {
 		if(event.getPacketType() == PacketType.Play.Server.ENTITY_EQUIPMENT){
 			event.markForReEncode(true);
 			WrapperPlayServerEntityEquipment equipWrapper = new WrapperPlayServerEntityEquipment(event);
-			GameController gc = Litestrike.getInstance().game_controller();
+			Player receiving_player = Bukkit.getPlayer(event.getUser().getUUID());
+			GameController gc = receiving_player != null ? Litestrike.getInstance().game_of(receiving_player) : null;
 			Player updated_player = get_player_by_entity_id(equipWrapper.getEntityId());
 			if (gc == null
 					|| updated_player == null
-					|| (gc.teams.is_playing(gc.teams.get_team(event.getUser().getUUID())) && gc.teams.get_team(updated_player) != gc.teams.get_team(event.getUser().getUUID()))
+					|| (gc.teams.is_playing(gc.teams.get_team(receiving_player)) && gc.teams.get_team(updated_player) != gc.teams.get_team(receiving_player))
 					|| !(gc.bomb instanceof InvItemBomb)
 					|| !(updated_player.equals(((InvItemBomb) gc.bomb).player))) {
 				return;
@@ -109,8 +111,8 @@ public class ProtocolLibLib implements PacketListener {
 	}
 
 	// refreshes all the armor colors, to correct bomb carrier color
-	public static void update_armor() {
-		for (Player p : Litestrike.getInstance().game_controller().teams.get_placers()) {
+	public static void update_armor(GameController gc) {
+		for (Player p : gc.teams.get_placers()) {
 			PlayerInventory inv = p.getInventory();
 			ItemStack[] items = { inv.getHelmet(), inv.getChestplate(), inv.getLeggings(), inv.getBoots() };
 			for (ItemStack i : items) {

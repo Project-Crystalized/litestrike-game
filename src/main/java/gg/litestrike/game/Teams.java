@@ -3,10 +3,10 @@ package gg.litestrike.game;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -19,7 +19,7 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.persistence.PersistentDataType;
 
 public class Teams {
-	private final Map<UUID, Team> roles = new LinkedHashMap<>();
+	private final Map<UUID, Team> roles = new ConcurrentHashMap<>();
 
 	public static final TextColor PLACER_RED = TextColor.color(0xe31724);
 	public static final TextColor BREAKER_GREEN = TextColor.color(0x0f9415);
@@ -138,13 +138,14 @@ public class Teams {
 	}
 
 	public void switch_teams() {
-		for (Map.Entry<UUID, Team> entry : roles.entrySet()) {
-			if (entry.getValue() == Team.Breaker) {
-				entry.setValue(Team.Placer);
-			} else if (entry.getValue() == Team.Placer) {
-				entry.setValue(Team.Breaker);
+		roles.replaceAll((uuid, team) -> {
+			if (team == Team.Breaker) {
+				return Team.Placer;
+			} else if (team == Team.Placer) {
+				return Team.Breaker;
 			}
-		}
+			return team;
+		});
 	}
 
 	private void log_teams(String variant, List<String> breakers, List<String> placers, List<PlayerRankedData> ranks) {
