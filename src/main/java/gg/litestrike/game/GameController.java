@@ -223,6 +223,7 @@ public class GameController {
 		if (registry.active() == map) {
 			registry.selectNext();
 		}
+		QueueSystem.move_waiting_players_to_queue_map();
 	}
 
 	// Chat/sound warnings at 30, 20 and 10 seconds left on the round clock.

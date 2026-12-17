@@ -18,6 +18,7 @@ import static net.kyori.adventure.text.Component.translatable;
 
 public class QueueSystem {
 	public static QueueScoreboard qsb;
+	private static MapData queue_map;
 
 	public QueueSystem() {
 		qsb = new QueueScoreboard();
@@ -80,6 +81,20 @@ public class QueueSystem {
 		return waiting;
 	}
 
+	public static void move_waiting_players_to_queue_map() {
+		MapData target = Litestrike.getInstance().map_registry.find_free_map();
+		if (target == queue_map) {
+			return;
+		}
+		queue_map = target;
+		if (target == null) {
+			return;
+		}
+		for (Player p : waiting_players()) {
+			p.teleport(target.get_queue_spawn(target.world));
+		}
+	}
+
 	public static boolean start_game() {
 		Litestrike ls = Litestrike.getInstance();
 		List<Player> roster = waiting_players();
@@ -93,6 +108,7 @@ public class QueueSystem {
 		}
 
 		ls.games.add(new GameController(map, roster));
+		move_waiting_players_to_queue_map();
 		Bukkit.getLogger().info("A GAME is starting!");
 		SoundEffects.game_start(Audience.audience(roster));
 

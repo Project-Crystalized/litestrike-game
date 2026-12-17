@@ -187,11 +187,7 @@ public class DebugCommands {
 		}
 		Litestrike ls = Litestrike.getInstance();
 		ls.map_registry.setActive(md);
-		if (ls.games.isEmpty()) {
-			for (Player p : Bukkit.getOnlinePlayers()) {
-				p.teleport(md.get_queue_spawn(md.world));
-			}
-		}
+		QueueSystem.move_waiting_players_to_queue_map();
 		commandSender.sendMessage("Map " + md.map_name + " (world " + world + ") is now active, the next game runs on it");
 		return Command.SINGLE_SUCCESS;
 	}
@@ -241,16 +237,15 @@ public class DebugCommands {
 		md.enabled = enable;
 		String reply = "Map \"" + md.map_name + "\" (world " + world + ") is now "
 				+ (enable ? "enabled and in the rotation" : "disabled and out of the rotation");
-		if (!enable && registry.active() == md && Litestrike.getInstance().games.isEmpty()) {
+		if (!enable && registry.active() == md) {
 			registry.selectNext();
-			MapData next = registry.active();
-			reply += ". The next game runs on \"" + next.map_name + "\" (world " + next.world.getName() + ")";
-			if (next != md) {
-				for (Player p : List.copyOf(md.world.getPlayers())) {
-					p.teleport(next.get_queue_spawn(next.world));
-				}
+			MapData next = registry.find_free_map();
+			if (next == null) {
+				next = registry.active();
 			}
+			reply += ". The next game runs on \"" + next.map_name + "\" (world " + next.world.getName() + ")";
 		}
+		QueueSystem.move_waiting_players_to_queue_map();
 		commandSender.sendMessage(reply);
 		return Command.SINGLE_SUCCESS;
 	}
