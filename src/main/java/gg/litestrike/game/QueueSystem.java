@@ -118,8 +118,9 @@ public class QueueSystem {
 			p.getInventory().clear();
 		}
 
-		// signals that the game has started to the proxy
-		ls.sendPluginMessage("crystalized:main", "start_game");
+		// signals that the game has started to the proxy, including the roster UUIDs for rejoin tracking
+		String rosterUuids = String.join(",", roster.stream().map(p -> p.getUniqueId().toString()).toList());
+		ls.sendPluginMessage("crystalized:main", "start_game", rosterUuids);
 
 		ls.party_manager.remove_players(roster);
 		return true;

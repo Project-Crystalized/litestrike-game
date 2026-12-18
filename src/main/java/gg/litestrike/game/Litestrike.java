@@ -183,6 +183,13 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		Bukkit.getServer().sendPluginMessage(this, channel, out.toByteArray());
 	}
 
+	public void sendPluginMessage(@NonNull String channel, @NonNull String message, @NonNull String extra) {
+		ByteArrayDataOutput out = ByteStreams.newDataOutput();
+		out.writeUTF(message);
+		out.writeUTF(extra);
+		Bukkit.getServer().sendPluginMessage(this, channel, out.toByteArray());
+	}
+
 	@Override
 	public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte @NotNull [] message) {
 		if (!channel.equals("crystalized:main")) {

@@ -3,8 +3,10 @@ package gg.litestrike.game;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -235,6 +237,11 @@ public class Teams {
 
 	public boolean is_participant(Player p) {
 		return roles.containsKey(p.getUniqueId());
+	}
+
+	// All roster UUIDs for this game, including players who are currently offline.
+	public Set<UUID> get_all_participant_uuids() {
+		return new HashSet<>(roles.keySet());
 	}
 
 	public void add_participant(Player p) {

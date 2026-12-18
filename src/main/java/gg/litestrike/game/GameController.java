@@ -427,6 +427,10 @@ public class GameController {
 	private void start_podium(Team winner) {
 		round_state = RoundState.GameFinished;
 		phase_timer = 0;
+		// the game is over: tell the proxy to remove everyone (including offline players) from rejoin tracking
+		String rosterUuids = String.join(",",
+				teams.get_all_participant_uuids().stream().map(UUID::toString).toList());
+		Litestrike.getInstance().sendPluginMessage("crystalized:main", "end_game", rosterUuids);
 		if (bomb != null) {
 			bomb.remove();
 			bomb = null;
