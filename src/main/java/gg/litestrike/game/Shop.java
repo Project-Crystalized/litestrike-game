@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
@@ -234,6 +235,7 @@ public class Shop {
 
 			ItemStack shop = new ItemStack(EMERALD, 1);
 			ItemMeta meta = shop.getItemMeta();
+			meta.setItemModel(new NamespacedKey("crystalized", "models/shopper_hologram"));
 			meta.displayName(Component.text("Shop").color(WHITE).decoration(ITALIC, false));
 			List<TextComponent> list = new ArrayList<>();
 			list.add(Component.text("right click").color(GRAY).decoration(ITALIC, false));
