@@ -108,6 +108,8 @@ public class QueueSystem {
 		}
 
 		ls.games.add(new GameController(map, roster));
+		// the ranked flag is per game; reset so a later game without a fresh proxy message defaults to casual
+		ls.ranked = false;
 		move_waiting_players_to_queue_map();
 		Bukkit.getLogger().info("A GAME is starting!");
 		SoundEffects.game_start(Audience.audience(roster));
