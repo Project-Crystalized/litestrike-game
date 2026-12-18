@@ -164,7 +164,7 @@ public class LsDatabase {
 
 	public static void save_game(GameController gc, Team winner) {
 		List<Ranking.RpChange> rp_changes = List.of();
-		if (Litestrike.getInstance().gameConfig.ranked) {
+		if (gc.ranked) {
 			rp_changes = Ranking.do_ranking(winner, gc);
 		}
 
@@ -286,7 +286,7 @@ public class LsDatabase {
 
 		Component winner_text = winner == Team.Placer ? Litestrike.PLACER_TEXT : Litestrike.BREAKER_TEXT;
 		Component message = build_spectator_summary(winner_text, rp_lines,
-				Litestrike.getInstance().gameConfig.ranked, stat_lines);
+				gc.ranked, stat_lines);
 		Audience.audience(spectators).sendMessage(message);
 	}
 

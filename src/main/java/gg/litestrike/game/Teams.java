@@ -31,7 +31,7 @@ public class Teams {
 	// skillbased: generate_fair_teams
 	// random: generate_random_teams
 	// manual: both skillbased and random will take partys into account
-	public Teams(Collection<Player> roster) {
+	public Teams(Collection<Player> roster, boolean ranked) {
 		GameConfig game_conf = Litestrike.getInstance().gameConfig;
 		Audience roster_audience = Audience.audience(roster);
 		if (game_conf.manualTeamsEnabled) {
@@ -50,8 +50,7 @@ public class Teams {
 		}
 
 		List<String> list;
-		boolean is_ranked = game_conf.ranked;
-		if (is_ranked) {
+		if (ranked) {
 			list = generate_fair_teams(pool, roster_audience);
 		} else {
 			list = generate_random_teams(pool);
@@ -68,7 +67,7 @@ public class Teams {
 		}
 		add_spectators(roster);
 
-		if (!is_ranked) {
+		if (!ranked) {
 			log_teams("random", list.subList(0, middle), list.subList(middle, list.size()), null, roster_audience);
 		}
 	}
@@ -108,16 +107,14 @@ public class Teams {
 		List<String> best_team = Litestrike.getInstance().party_manager.generate_teams(pool);
 		List<PlayerRankedData> player_ranks = PlayerRankedData.load_player_data(null);
 
-		if (Litestrike.getInstance().gameConfig.ranked) {
-			int best_diff_score = get_diff_score(best_team, player_ranks);
-			for (int i = 0; i < 3; i++) {
-				List<String> new_team = Litestrike.getInstance().party_manager.generate_teams(pool);
-				int new_diff_score = get_diff_score(new_team, player_ranks);
+		int best_diff_score = get_diff_score(best_team, player_ranks);
+		for (int i = 0; i < 3; i++) {
+			List<String> new_team = Litestrike.getInstance().party_manager.generate_teams(pool);
+			int new_diff_score = get_diff_score(new_team, player_ranks);
 
-				if (new_diff_score < best_diff_score) {
-					best_team = new_team;
-					best_diff_score = new_diff_score;
-				}
+			if (new_diff_score < best_diff_score) {
+				best_team = new_team;
+				best_diff_score = new_diff_score;
 			}
 		}
 

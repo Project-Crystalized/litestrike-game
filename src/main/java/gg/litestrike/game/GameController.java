@@ -47,6 +47,8 @@ public class GameController {
 	public final Map<UUID, BedrockScoreboard> bedrockScoreboards = new HashMap<>();
 	public PlayerDataManager playerDataManager = new PlayerDataManager();
 	public final MapData map;
+	// snapshot of the server's ranked setting when this game starts
+	public final boolean ranked;
 	public Bomb bomb;
 
 	public int round_number = 0;
@@ -100,7 +102,8 @@ public class GameController {
 
 	public GameController(MapData map, Collection<Player> roster) {
 		this.map = map;
-		this.teams = new Teams(roster);
+		this.ranked = Litestrike.getInstance().gameConfig.ranked;
+		this.teams = new Teams(roster, this.ranked);
 		this.bombListener = new BombListener(this);
 		this.bbd = new BossBarDisplay(this);
 		this.communicator = new Communicator(this);
