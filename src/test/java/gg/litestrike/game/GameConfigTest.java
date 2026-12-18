@@ -19,7 +19,7 @@ public class GameConfigTest {
 	@Test
 	void fresh_config_has_default_values() {
 		GameConfig gc = fresh();
-		assertEquals(29, GameConfig.Setting.values().length);
+		assertEquals(28, GameConfig.Setting.values().length);
 		assertEquals(4, gc.playersToStart);
 		assertEquals(12, gc.playerCap);
 		assertEquals(4, gc.switchRound);
@@ -46,7 +46,6 @@ public class GameConfigTest {
 		assertFalse(gc.freeShop);
 		assertFalse(gc.fastGame);
 		assertFalse(gc.manualTeamsEnabled);
-		assertFalse(gc.ranked);
 		assertTrue(gc.placers.isEmpty());
 		assertTrue(gc.breakers.isEmpty());
 	}
@@ -165,11 +164,10 @@ public class GameConfigTest {
 	}
 
 	@Test
-	void is_boolean_flags_only_the_four_boolean_settings() {
+	void is_boolean_flags_only_the_three_boolean_settings() {
 		assertTrue(GameConfig.Setting.fastGame.isBoolean());
 		assertTrue(GameConfig.Setting.freeShop.isBoolean());
 		assertTrue(GameConfig.Setting.manualTeamsEnabled.isBoolean());
-		assertTrue(GameConfig.Setting.ranked.isBoolean());
 		assertFalse(GameConfig.Setting.killMoney.isBoolean());
 		assertFalse(GameConfig.Setting.placers.isBoolean());
 	}

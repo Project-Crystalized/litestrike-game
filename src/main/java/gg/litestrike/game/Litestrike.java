@@ -45,6 +45,9 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 
 	public GameConfig gameConfig;
 
+	// runtime ranked toggle, set by the proxy's ranked_on/ranked_off plugin messages
+	public boolean ranked = false;
+
 	// constants for Placer and breaker text
 	public static final Component PLACER_TEXT = Component.translatable("crystalized.game.litestrike.placers")
 			.color(Teams.PLACER_RED)
@@ -188,10 +191,10 @@ public final class Litestrike extends JavaPlugin implements PluginMessageListene
 		ByteArrayDataInput in = ByteStreams.newDataInput(message);
 		String message1 = in.readUTF();
 		if (message1.contains("ranked_on")) {
-			this.gameConfig.ranked = true;
+			this.ranked = true;
 			Bukkit.getLogger().info("set ranked on");
 		} else if (message1.contains("ranked_off")) {
-			this.gameConfig.ranked = false;
+			this.ranked = false;
 			Bukkit.getLogger().info("set ranked off");
 		}
 	}

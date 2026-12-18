@@ -102,7 +102,7 @@ public class GameController {
 
 	public GameController(MapData map, Collection<Player> roster) {
 		this.map = map;
-		this.ranked = Litestrike.getInstance().gameConfig.ranked;
+		this.ranked = Litestrike.getInstance().ranked;
 		this.teams = new Teams(roster, this.ranked);
 		this.bombListener = new BombListener(this);
 		this.bbd = new BossBarDisplay(this);
