@@ -199,7 +199,7 @@ public class SoundEffects {
 	public static void round_end_sound(GameController gc, Team winner) {
 		for (Player p : gc.teams.get_participants()) {
 			Team player_team = gc.teams.get_team(p);
-			if (player_team == null || player_team == winner) {
+			if (player_team == null || player_team == Team.Spectator || player_team == winner) {
 				p.playSound(Sound.sound(Key.key("crystalized:effect.ls_game_won"), AMBIENT, 50, 1));
 			} else {
 				p.playSound(Sound.sound(Key.key("crystalized:effect.ls_game_lost"), AMBIENT, 50, 1));

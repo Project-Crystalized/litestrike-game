@@ -1,5 +1,6 @@
 package gg.litestrike.game;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -160,9 +161,13 @@ public class Communicator {
 	private void sendCommunication(Player p, String text, int color) {
 		Teams t = game.teams;
 		List<Player> enemy_team = t.get_enemy_team_of(p);
+		if (enemy_team == null) {
+			Bukkit.getLogger().warning("[Litestrike] communicator: " + p.getName() + " (" + t.get_team(p)
+					+ ") has no enemy team, broadcasting to all participants");
+		}
 		List<Player> audience = new ArrayList<>();
 		for (Player player : game.teams.get_participants()) {
-			if (!enemy_team.contains(player)) {
+			if (enemy_team == null || !enemy_team.contains(player)) {
 				audience.add(player);
 			}
 		}
@@ -195,7 +200,13 @@ public class Communicator {
 				remaining_team_damage += gc.playerDataManager.get(team_member).total_damage;
 			}
 		}
-		return remaining_team_damage > 100.0 && gc.playerDataManager.get(p).total_damage > remaining_team_damage;
+		PlayerData pd = gc.playerDataManager.get(p);
+		if (pd == null) {
+			Bukkit.getLogger().warning("[Litestrike] communicator: no PlayerData for " + p.getName()
+					+ " (team " + gc.teams.get_team(p) + "), skipping carrying check");
+			return false;
+		}
+		return remaining_team_damage > 100.0 && pd.total_damage > remaining_team_damage;
 	}
 
 	private boolean isInMeowSituation(Player p) {
@@ -301,8 +312,14 @@ class PingArrow {
 			as.getEquipment().setHelmet(is);
 		});
 
-		for (Player player : teams.get_enemy_team_of(p)) {
-			player.hideEntity(Litestrike.getInstance(), armor_stand);
+		List<Player> enemy_team = teams.get_enemy_team_of(p);
+		if (enemy_team == null) {
+			Bukkit.getLogger().warning("[Litestrike] communicator: " + p.getName() + " (" + teams.get_team(p)
+					+ ") has no enemy team, ping arrow will be visible to everyone");
+		} else {
+			for (Player player : enemy_team) {
+				player.hideEntity(Litestrike.getInstance(), armor_stand);
+			}
 		}
 	}
 
