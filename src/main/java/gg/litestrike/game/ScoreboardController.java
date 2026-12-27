@@ -86,7 +86,7 @@ public class ScoreboardController {
 		obj.getScore("11").setScore(11);
 		obj.getScore("11").customName(text(""));
 
-		if (players_team == null) {
+		if (!Teams.is_playing(players_team)) {
 			obj.getScore("10").customName(
 					Component.translatable("crystalized.game.generic.team").append(text(": ")).append(text("Spectator")));
 		} else if (players_team == gg.litestrike.game.Team.Breaker) {
@@ -98,7 +98,7 @@ public class ScoreboardController {
 		}
 		obj.getScore("10").setScore(10);
 
-		if (players_team == null) {
+		if (!Teams.is_playing(players_team)) {
 			obj.getScore("9").setScore(9);
 			obj.getScore("9").customName(text(""));
 		} else {
@@ -145,7 +145,7 @@ public class ScoreboardController {
 		bomb_loc.prefix(text("Unknown"));
 		obj.getScore("2").setScore(2);
 
-		if (players_team != null) {
+		if (Teams.is_playing(players_team)) {
 			Team money_count = sb.registerNewTeam("money_count");
 			money_count.addEntry("9");
 			money_count.suffix(text("error"));
@@ -299,7 +299,7 @@ class BedrockScoreboard {
 		obj.getScore("11").setScore(11);
 		obj.getScore("11").customName(text("     "));
 
-		if (t == null) {
+		if (!Teams.is_playing(t)) {
 			obj.getScore("10").customName(
 					Component.translatable("crystalized.game.generic.team").append(text(": "))
 							.append(Component.text("Spectator")));
@@ -377,12 +377,16 @@ class BedrockScoreboard {
 		}
 
 		PlayerData pd = game.playerDataManager.get(p);
-		obj.getScore("9").customName(Component.translatable("crystalized.game.generic.money")
-				.append(text(": "))
-				.append(text(pd.getMoney()).color(TextColor.color(0x0ab1c4)))
-				.append(text("\uE104")));
+		if (pd != null) {
+			obj.getScore("9").customName(Component.translatable("crystalized.game.generic.money")
+					.append(text(": "))
+					.append(text(pd.getMoney()).color(TextColor.color(0x0ab1c4)))
+					.append(text("\uE104")));
+		} else {
+			obj.getScore("9").customName(text(""));
+		}
 
-		if (t == null) {
+		if (!Teams.is_playing(t)) {
 			obj.getScore("6").customName(
 					text("  ").append(text(ScoreboardController.render_win_display(placer_wins_amt))).append(text(" ")));
 			obj.getScore("5")

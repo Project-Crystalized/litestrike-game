@@ -22,6 +22,8 @@ import org.bukkit.persistence.PersistentDataType;
 
 public class Teams {
 	private final Map<UUID, Team> roles = new ConcurrentHashMap<>();
+	// spectators added by admin command are detached when they leave the server
+	private final Set<UUID> command_spectators = ConcurrentHashMap.newKeySet();
 
 	public static final TextColor PLACER_RED = TextColor.color(0xe31724);
 	public static final TextColor BREAKER_GREEN = TextColor.color(0x0f9415);
@@ -246,6 +248,20 @@ public class Teams {
 
 	public void add_participant(Player p) {
 		roles.putIfAbsent(p.getUniqueId(), Team.Spectator);
+	}
+
+	public boolean add_command_spectator(UUID uuid) {
+		if (roles.putIfAbsent(uuid, Team.Spectator) != null) {
+			return false;
+		}
+		command_spectators.add(uuid);
+		return true;
+	}
+
+	public void remove_command_spectator(UUID uuid) {
+		if (command_spectators.remove(uuid)) {
+			roles.remove(uuid, Team.Spectator);
+		}
 	}
 
 	public List<Player> get_enemy_team_of(Player p) {

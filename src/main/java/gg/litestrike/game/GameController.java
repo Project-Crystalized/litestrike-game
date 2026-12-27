@@ -734,4 +734,26 @@ public class GameController {
 	public Shop getShop(OfflinePlayer p) {
 		return shopList.get(p.getName());
 	}
+
+	public boolean add_spectator(UUID uuid) {
+		if (round_state == RoundState.GameFinished) {
+			return false;
+		}
+		return teams.add_command_spectator(uuid);
+	}
+
+	public void move_spectator_into_game(Player p) {
+		p.getInventory().clear();
+		p.getInventory().setItem(App.BackToHub.slot, App.BackToHub.build());
+		p.teleport(map.get_queue_spawn(map.world));
+		p.setGameMode(GameMode.SPECTATOR);
+		ScoreboardController.give_player_scoreboard(p, this);
+		bbd.showBossBar();
+		teams.updateTeamPDCindividual(p);
+		tabList.tick();
+	}
+
+	public void handle_spectator_quit(Player p) {
+		teams.remove_command_spectator(p.getUniqueId());
+	}
 }

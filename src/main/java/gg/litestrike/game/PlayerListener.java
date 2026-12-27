@@ -70,6 +70,10 @@ public class PlayerListener implements Listener {
 			return;
 		}
 		Team player_team = gc.teams.get_team(e.getPlayer());
+		if (player_team == Team.Spectator) {
+			gc.handle_spectator_quit(e.getPlayer());
+			return;
+		}
 		if (player_team != Team.Placer && player_team != Team.Breaker) {
 			return;
 		}

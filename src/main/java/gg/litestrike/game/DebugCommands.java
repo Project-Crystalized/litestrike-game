@@ -1,10 +1,13 @@
 package gg.litestrike.game;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -45,7 +48,8 @@ public class DebugCommands {
 				.then(adminCommand(buildKillsound()))
 				.then(adminCommand(buildSetMap()))
 				.then(adminCommand(buildMap()))
-				.then(adminCommand(buildModifyMap()));
+				.then(adminCommand(buildModifyMap()))
+				.then(adminCommand(buildSpectate()));
 		for (LiteralArgumentBuilder<CommandSourceStack> child : extraChildren) {
 			root.then(child);
 		}
@@ -110,6 +114,122 @@ public class DebugCommands {
 						.suggests((context, builder) -> suggestMatching(builder,
 								List.of("enable", "disable")))
 						.executes(this::run_modify_map));
+	}
+
+	public LiteralArgumentBuilder<CommandSourceStack> buildSpectate() {
+		return Commands.literal("spectate")
+				.then(Commands.argument("player", StringArgumentType.word())
+						.suggests((context, builder) -> suggestMatching(builder,
+								Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()))
+						.executes(context -> run_spectate(context, null))
+						.then(Commands.argument("world", StringArgumentType.word())
+								.suggests((context, builder) -> suggestMatching(builder, active_game_worlds()))
+								.executes(context -> run_spectate(context, context.getArgument("world", String.class)))));
+	}
+
+	private List<String> active_game_worlds() {
+		List<String> worlds = new ArrayList<>();
+		for (GameController game : Litestrike.getInstance().games) {
+			if (game.round_state != GameController.RoundState.GameFinished) {
+				worlds.add(game.map.world.getName());
+			}
+		}
+		return worlds;
+	}
+
+	private GameController resolve_spectate_game(CommandSender sender, String world) {
+		Litestrike ls = Litestrike.getInstance();
+		if (world != null) {
+			MapData md = ls.map_registry.byName(world);
+			GameController game = md != null ? ls.game_in(md.world) : null;
+			if (game == null || game.round_state == GameController.RoundState.GameFinished) {
+				sender.sendMessage("No active game is running on world " + world + ".");
+				return null;
+			}
+			return game;
+		}
+		if (sender instanceof Player p) {
+			GameController game = ls.game_in(p.getWorld());
+			if (game != null && game.round_state != GameController.RoundState.GameFinished) {
+				return game;
+			}
+		}
+		List<GameController> active = new ArrayList<>();
+		for (GameController game : ls.games) {
+			if (game.round_state != GameController.RoundState.GameFinished) {
+				active.add(game);
+			}
+		}
+		if (active.size() == 1) {
+			return active.get(0);
+		}
+		if (active.isEmpty()) {
+			sender.sendMessage("No active game is running on this server.");
+			return null;
+		}
+		StringBuilder worlds = new StringBuilder();
+		for (GameController game : active) {
+			if (!worlds.isEmpty()) {
+				worlds.append(", ");
+			}
+			worlds.append(game.map.world.getName()).append(" (").append(game.map.map_name).append(")");
+		}
+		sender.sendMessage("Multiple games are running; specify the world: " + worlds);
+		return null;
+	}
+
+	private int run_spectate(CommandContext<CommandSourceStack> context, String world) {
+		CommandSender sender = context.getSource().getSender();
+		String playerName = context.getArgument("player", String.class);
+		GameController game = resolve_spectate_game(sender, world);
+		if (game == null) {
+			return 0;
+		}
+
+		Player online = Bukkit.getPlayerExact(playerName);
+		UUID uuid;
+		if (online != null) {
+			uuid = online.getUniqueId();
+		} else {
+			OfflinePlayer offline = Bukkit.getOfflinePlayer(playerName);
+			if (!offline.hasPlayedBefore()) {
+				sender.sendMessage("Player " + playerName + " has not joined this server before. "
+						+ "Send them here with /send first, then run this command again.");
+				return 0;
+			}
+			uuid = offline.getUniqueId();
+		}
+
+		for (GameController g : Litestrike.getInstance().games) {
+			Team role = g.teams.get_team(uuid);
+			if (role == null) {
+				continue;
+			}
+			if (g != game) {
+				sender.sendMessage(playerName + " is already part of a game on world " + g.map.world.getName() + ".");
+				return 0;
+			}
+			if (role == Team.Spectator) {
+				sender.sendMessage(playerName + " is already a spectator of " + g.map.map_name + ".");
+				return Command.SINGLE_SUCCESS;
+			}
+			sender.sendMessage(playerName + " is already playing in this game.");
+			return 0;
+		}
+
+		if (!game.add_spectator(uuid)) {
+			sender.sendMessage("Could not add " + playerName + " as a spectator to " + game.map.map_name + ".");
+			return 0;
+		}
+		if (online != null) {
+			game.move_spectator_into_game(online);
+			sender.sendMessage("Made " + playerName + " a spectator in " + game.map.map_name
+					+ " (world " + game.map.world.getName() + ").");
+		} else {
+			sender.sendMessage("Registered " + playerName + " as a spectator for " + game.map.map_name
+					+ " (world " + game.map.world.getName() + "). They will enter as a spectator when sent to this server.");
+		}
+		return Command.SINGLE_SUCCESS;
 	}
 
 	private int run_modify_map(CommandContext<CommandSourceStack> context) {
