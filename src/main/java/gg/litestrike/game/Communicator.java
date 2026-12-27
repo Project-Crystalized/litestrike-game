@@ -93,7 +93,7 @@ public class Communicator {
 			}
 		});
 		arrows.removeIf(arrow -> arrow.p == p);
-		arrows.add(new PingArrow(game.teams, p, type));
+		arrows.add(new PingArrow(game, p, type));
 	}
 
 	public void onClick(PlayerInteractEvent e) {
@@ -255,8 +255,8 @@ class PingArrow {
 		EnemySeen,
 	}
 
-	public PingArrow(Teams teams, Player p, ArrowType arrowType) {
-		this.teams = teams;
+	public PingArrow(GameController game, Player p, ArrowType arrowType) {
+		this.teams = game.teams;
 		this.p = p;
 		this.Age = 0;
 		this.arrowType = arrowType;
@@ -272,6 +272,7 @@ class PingArrow {
 		transparents.add(Material.VOID_AIR);
 		transparents.add(Material.TINTED_GLASS);
 		transparents.add(Material.WATER);
+		transparents.add(game.map.border_block_type);
 
 		Location lookingAt = p.getTargetBlock(transparents, 40).getLocation().add(0.5, 2, 0.5);
 		Vector direction = p.getLocation().toVector().subtract(lookingAt.toVector()).normalize();
