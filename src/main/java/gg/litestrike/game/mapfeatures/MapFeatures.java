@@ -29,6 +29,9 @@ public class MapFeatures implements Listener {
 	public boolean can_plant_below = true;
 	public boolean can_plant_side = true;
 
+	// optional: players and dropped bombs below this Y die/reset
+	public Integer death_barrier_y;
+
 	public BigDoor bigDoor;
 	public CargoDoor cargoDoor;
 
@@ -80,13 +83,18 @@ public class MapFeatures implements Listener {
 			can_plant_side = plant_side.getAsBoolean();
 		}
 
+		JsonElement death_barrier_y = json.get("death_barrier_y");
+		if (death_barrier_y != null) {
+			this.death_barrier_y = death_barrier_y.getAsInt();
+		}
 	}
 
 	public String toString() {
 		return "\nlaunch_pad_block: " + launch_pad_block +
 				"\nlevi_pad_block: " + levi_pad_block +
 				"\njump_pad_block: " + jump_pad_block +
-				"\nauto_jump_pad_block: " + auto_jump_pad_block;
+				"\nauto_jump_pad_block: " + auto_jump_pad_block +
+				"\ndeath_barrier_y: " + death_barrier_y;
 	}
 
 	public void register_listeners(Litestrike plugin) {

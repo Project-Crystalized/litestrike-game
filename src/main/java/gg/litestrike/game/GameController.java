@@ -739,10 +739,10 @@ public class GameController {
 	}
 
 	private void check_death_barrier() {
-		if (map.death_barrier_y == null) {
+		if (map.map_features == null || map.map_features.death_barrier_y == null) {
 			return;
 		}
-		int barrier = map.death_barrier_y;
+		int barrier = map.map_features.death_barrier_y;
 
 		if (round_state == RoundState.PreRound) {
 			for (Player p : teams.get_all_players()) {
