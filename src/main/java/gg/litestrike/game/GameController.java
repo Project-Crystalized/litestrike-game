@@ -11,6 +11,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import gg.crystalized.lobby.*;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Firework;
@@ -22,6 +24,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
 
 import io.papermc.paper.entity.LookAnchor;
 import net.kyori.adventure.audience.Audience;
@@ -53,6 +56,7 @@ public class GameController {
 
 	public int round_number = 0;
 	public RoundState round_state = RoundState.PreRound;
+	private static final DamageSource VOID_DAMAGE_SOURCE = DamageSource.builder(DamageType.OUT_OF_WORLD).build();
 
 	public List<Team> round_results = new ArrayList<Team>();
 	public int placer_wins_amt = 0;
@@ -138,6 +142,9 @@ public class GameController {
 			@Override
 			public void run() {
 				game_ticks++;
+				if (game_ticks % 10 == 0) {
+					check_death_barrier();
+				}
 				bombListener.tick();
 				if (bomb instanceof PlacedBomb pb) {
 					pb.tick();
@@ -729,6 +736,76 @@ public class GameController {
 			}
 			p.teleport(i < 3 ? podium[i] : md.podium.get_spawn(w));
 		}
+	}
+
+	private void check_death_barrier() {
+		if (map.death_barrier_y == null) {
+			return;
+		}
+		int barrier = map.death_barrier_y;
+
+		if (round_state == RoundState.PreRound) {
+			for (Player p : teams.get_all_players()) {
+				if (p.getWorld() != map.world || p.getGameMode() != GameMode.SURVIVAL
+						|| p.getLocation().getY() >= barrier) {
+					continue;
+				}
+				Team team = teams.get_team(p);
+				if (team == Team.Placer) {
+					p.teleport(map.get_placer_spawn(map.world));
+				} else if (team == Team.Breaker) {
+					p.teleport(map.get_breaker_spawn(map.world));
+				} else {
+					continue;
+				}
+				p.setVelocity(new Vector(0, 0, 0));
+				p.setFallDistance(0);
+				p.sendMessage(text("You were too low below the map and were teleported back to spawn.").color(Litestrike.YELLOW));
+			}
+		} else if (round_state == RoundState.Running || round_state == RoundState.PostRound) {
+			for (Player p : teams.get_all_players()) {
+				if (p.getWorld() != map.world || p.getGameMode() != GameMode.SURVIVAL
+						|| p.getLocation().getY() >= barrier) {
+					continue;
+				}
+				Team team = teams.get_team(p);
+				if (!Teams.is_playing(team)) {
+					continue;
+				}
+				Audience.audience(teams.get_participants()).sendMessage(
+						text(p.getName()).color(Teams.get_team_color(team))
+								.append(text(" died because they were too low below the map.").color(Litestrike.YELLOW)));
+				p.damage(1000, VOID_DAMAGE_SOURCE);
+			}
+		}
+
+		if (round_state == RoundState.PreRound || round_state == RoundState.Running) {
+			recover_dropped_bomb_below(barrier);
+		}
+	}
+
+	private void recover_dropped_bomb_below(int barrier) {
+		if (!(bomb instanceof DroppedBomb dropped) || dropped.item == null) {
+			return;
+		}
+		if (dropped.item.getLocation().getY() >= barrier) {
+			return;
+		}
+		bomb.remove();
+		bomb = null;
+
+		List<Player> placers = teams.get_alive_placers();
+		if (placers.isEmpty()) {
+			Audience.audience(teams.get_participants())
+					.sendMessage(text("The bomb fell too far below the map and was lost.").color(Litestrike.YELLOW));
+			return;
+		}
+		Player recipient = placers.get(ThreadLocalRandom.current().nextInt(placers.size()));
+		Bomb.give_bomb(this, recipient);
+		Audience.audience(teams.get_participants()).sendMessage(
+				text("The bomb fell too far below the map and was given to ").color(Litestrike.YELLOW)
+						.append(text(recipient.getName()).color(Teams.PLACER_RED))
+						.append(text(".").color(Litestrike.YELLOW)));
 	}
 
 	public Shop getShop(OfflinePlayer p) {

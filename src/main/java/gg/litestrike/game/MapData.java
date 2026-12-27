@@ -34,6 +34,9 @@ public class MapData implements Listener {
 	public double[] breaker_spawn;
 	public double[] queue_spawn;
 
+	// optional map-config barrier: players/bombs below this Y die/reset
+	public Integer death_barrier_y;
+
 	public String map_name;
 
 	// false = out of the rotation, admins toggle it via /litestrike map
@@ -123,6 +126,7 @@ public class MapData implements Listener {
 
 	public void parse_config_v3(JsonObject json) {
 		load_spawn_coords(json);
+		this.death_barrier_y = parseDeathBarrierY(json);
 
 		this.map_name = json.get("map_name").getAsString();
 
@@ -178,6 +182,11 @@ public class MapData implements Listener {
 		this.queue_spawn = parseCoords(json.get("queue_spawn"));
 	}
 
+	static Integer parseDeathBarrierY(JsonObject json) {
+		JsonElement death_barrier_y = json.get("death_barrier_y");
+		return death_barrier_y == null ? null : death_barrier_y.getAsInt();
+	}
+
 	private void load_border_values(JsonObject json) {
 		String b_mark = json.get("border_marker").getAsString();
 		this.border_marker = Material.matchMaterial(b_mark);
@@ -213,6 +222,7 @@ public class MapData implements Listener {
 		String s = "placer_spawn: " + Arrays.toString(this.placer_spawn) +
 				"\nbreaker_spawn: " + Arrays.toString(this.breaker_spawn) +
 				"\nqueue_spawn: " + Arrays.toString(this.queue_spawn) +
+				"\ndeath_barrier_y: " + this.death_barrier_y +
 				"\nmap_name: " + this.map_name +
 				"\nborder_marker: " + this.border_marker +
 				"\nborder_block_type: " + this.border_block_type +
