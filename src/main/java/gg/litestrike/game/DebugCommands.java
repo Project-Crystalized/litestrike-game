@@ -239,14 +239,11 @@ public class DebugCommands {
 		switch (state) {
 			case "enable" -> {
 				md.modify_map_enabled = true;
-				commandSender.sendMessage("Map modification enabled for \"" + md.map_name + "\": block breaking, container "
-						+ "use, and damage to non-player entities (armor stands, paintings, ...) are "
-						+ "allowed until the next game starts on that map or you run /litestrike modifymap disable.");
+				commandSender.sendMessage("Map modification for \"" + md.map_name + "\" is now enabled.");
 			}
 			case "disable" -> {
 				md.modify_map_enabled = false;
-				commandSender.sendMessage("Map modification disabled for \"" + md.map_name + "\": block breaking, container "
-						+ "use, and entity damage are protected again.");
+				commandSender.sendMessage("Map modification for \"" + md.map_name + "\" is now disabled.");
 			}
 			default -> {
 				commandSender.sendMessage("Expected 'enable' or 'disable', got: " + state);
