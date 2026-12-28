@@ -438,6 +438,9 @@ public class GameController {
 		String rosterUuids = String.join(",",
 				teams.get_all_participant_uuids().stream().map(UUID::toString).toList());
 		Litestrike.getInstance().sendPluginMessage("crystalized:main", "end_game", rosterUuids);
+		for (Player p : teams.get_participants()) {
+			p.getPersistentDataContainer().remove(Teams.TEAM_KEY);
+		}
 		if (bomb != null) {
 			bomb.remove();
 			bomb = null;

@@ -65,6 +65,7 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void onPLayerQuit(PlayerQuitEvent e) {
 		e.quitMessage(text(""));
+		e.getPlayer().getPersistentDataContainer().remove(Teams.TEAM_KEY);
 		GameController gc = Litestrike.getInstance().game_of(e.getPlayer());
 		if (gc == null) {
 			return;
